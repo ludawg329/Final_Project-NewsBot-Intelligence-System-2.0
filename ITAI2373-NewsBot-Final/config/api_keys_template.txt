@@ -1,0 +1,3 @@
+# Copy to .env and fill in locally. Never commit real keys.
+HF_TOKEN=
+NEWS_API_KEY=

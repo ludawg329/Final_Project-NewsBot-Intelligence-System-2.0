@@ -1,0 +1,17 @@
+# Tested with Python 3.12. Pinned versions are added as each module is built.
+pandas
+numpy
+scikit-learn
+nltk
+spacy
+sentence-transformers
+transformers
+torch
+sentencepiece
+sacremoses
+langdetect
+networkx
+matplotlib
+seaborn
+jupyter
+pytest
