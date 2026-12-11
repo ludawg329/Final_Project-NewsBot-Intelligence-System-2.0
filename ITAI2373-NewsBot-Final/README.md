@@ -1,7 +1,7 @@
 # Final_Project: NewsBot Intelligence System 2.0
 
 **Author:** Wayne Lu  
-**Course:** ITAI 2373, Natural Language Processing, Houston Community College  
+**Course:** ITAI 2373, Natural Language Processing, Houston City College  
 **Instructor:** Professor Sridhar Ganti  
 **Due:** Friday, December 11, 2026, 11:59 PM CT
 
