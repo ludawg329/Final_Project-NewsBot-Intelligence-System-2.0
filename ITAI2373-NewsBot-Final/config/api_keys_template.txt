@@ -5,6 +5,8 @@ NEWS_API_KEY=
 # Free key from finnhub.io: ticker news in the web app and the GitHub news job.
 # In Streamlit use app Settings > Secrets; in GitHub use a repository secret. Never commit it.
 FINNHUB_API_KEY=
+# Optional free key from marketaux.com: fallback company news when Finnhub has none (web app only).
+MARKETAUX_API_KEY=
 # Tickers the GitHub news job follows (a GitHub Actions variable), e.g. TSLA,AAPL,NVDA
 WATCHLIST=
 # The SEC asks automated clients to identify themselves with a contact address:
