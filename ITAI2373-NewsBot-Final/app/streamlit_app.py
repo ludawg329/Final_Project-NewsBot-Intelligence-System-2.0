@@ -26,8 +26,9 @@ from config.settings import DISCLAIMER, FEED_CATALOG  # noqa: E402
 from src.conversation.response_generator import ConversationalInterface  # noqa: E402
 from src.data_processing.feed_reader import fetch_feed_items  # noqa: E402
 from src.data_processing.market_news import fetch_company_news  # noqa: E402
-from src.lite import (build_lite_bot, current_news_chat, current_news_frame, current_news_index,  # noqa: E402
-                      flatten_catalog, label_headlines, net_tone_by_day)
+from src.lite import (add_to_chat, build_lite_bot, company_news_frame, current_news_chat,  # noqa: E402
+                      current_news_frame, current_news_index, detect_tickers, flatten_catalog,
+                      label_headlines, net_tone_by_day)
 
 REPO_URL = "https://github.com/ludawg329/Final_Project-NewsBot-Intelligence-System-2.0"
 HISTORY_URL = ("https://raw.githubusercontent.com/ludawg329/Final_Project-NewsBot-Intelligence-System-2.0/"
@@ -103,12 +104,37 @@ def chat_for_session(bot, mode):
             st.session_state.chat_current = current_news_chat(bot, index)
             st.session_state.chat_current_index = index
             st.session_state.history_current = []
+            st.session_state.fetched_tickers = set()
         return st.session_state.chat_current
     if "chat_archive" not in st.session_state:
         st.session_state.chat_archive = ConversationalInterface(bot.df, bot.search, bot.summarizer, bot.entities,
                                                                 bot.graph, results_dir=bot.cfg.results_dir)
         st.session_state.history_archive = []
     return st.session_state.chat_archive
+
+
+def pull_company_news(bot, chat, question):
+    """On demand: when a question names a company or ticker, add its last 7 days of Finnhub news to the chat."""
+    tickers = detect_tickers(question)
+    if not tickers:
+        return ""
+    if not finnhub_key():
+        return "(Company lookup is off: no Finnhub key is set, so this answer uses collected news only.)"
+    done = st.session_state.setdefault("fetched_tickers", set())
+    notes = []
+    for t in tickers:
+        if t in done:
+            continue
+        done.add(t)
+        news, err = cached_ticker_news(t, 7)
+        if err:
+            notes.append(f"{t}: {err}")
+        elif not len(news):
+            notes.append(f"{t}: no headlines on Finnhub in the last 7 days")
+        else:
+            added = add_to_chat(bot, chat, company_news_frame(news))
+            notes.append(f"{t}: {len(news)} headlines ({added} new)")
+    return ("Fetched company news from Finnhub. " + "; ".join(notes) + ".") if notes else ""
 
 
 TONE_ICON = {"Bullish": "🟢 Bullish", "Bearish": "🔴 Bearish", "Neutral": "⚪ Neutral"}
@@ -323,8 +349,9 @@ with tab_chat:
                            "all feeds. The archive = the 1,703 Reuters articles NewsBot was trained on.")
     mode = "current" if source == "Current news" else "archive"
     if mode == "current":
-        st.caption('Try: "latest Fed news", "show me bearish oil news this week", "only the bullish ones", '
-                   '"summarize the first one", "what\'s new from the SEC", "compare oil and interest rates tone".')
+        st.caption('Try: "latest Tesla news", "any news on $CRWV", "show me bearish oil news this week", '
+                   '"only the bullish ones", "summarize the first one", "what\'s new from the SEC". '
+                   'Name a company or ticker and NewsBot fetches its last 7 days of news first.')
     else:
         st.caption('Try: "show me bearish oil news", "only the bullish ones", "summarize the first one", '
                    '"compare oil and trade tone", "how did oil tone change over time", "how is Japan connected to OPEC".')
@@ -333,7 +360,7 @@ with tab_chat:
         st.info("No current news is available yet. Try again in a few minutes.")
     else:
         if mode == "current":
-            n = len(st.session_state.chat_current_index["df"])
+            n = len(chat.df)
             st.caption(f"Searching {n:,} current headlines (titles and short descriptions, not full articles).")
         key = f"history_{mode}"
         for role, msg in st.session_state[key]:
@@ -341,11 +368,17 @@ with tab_chat:
                 st.markdown(msg if role == "user" else f"```\n{msg}\n```")
         question = st.chat_input("Ask a question")
         if question:
+            note = ""
+            if mode == "current":
+                with st.spinner("Checking for company news..."):
+                    note = pull_company_news(bot, chat, question)
             answer = chat.process_query(question)
+            if note:
+                answer = note + "\n\n" + answer
             st.session_state[key] += [("user", question), ("assistant", answer)]
             st.rerun()
         if st.session_state[key] and st.button("Clear conversation"):
-            for k in (f"chat_{mode}", key, "chat_current_index"):
+            for k in (f"chat_{mode}", key, "chat_current_index", "fetched_tickers"):
                 st.session_state.pop(k, None)
             st.rerun()
 
