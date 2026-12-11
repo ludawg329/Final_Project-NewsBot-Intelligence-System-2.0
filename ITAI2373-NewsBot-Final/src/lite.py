@@ -108,3 +108,86 @@ def current_news_chat(bot, index, results_dir=None):
     """A conversation over current news, with its own memory."""
     return ConversationalInterface(index["df"], index["search"], bot.summarizer, bot.entities, index["graph"],
                                    results_dir=results_dir or bot.cfg.results_dir)
+
+
+# --- On-demand company news for the chat ------------------------------------------------------
+# Company names people type -> ticker. Bare upper-case tickers are only trusted when they appear in
+# this map or in the WATCHLIST; anything written as $XYZ is always treated as a ticker.
+COMPANY_TICKERS = {
+    "tesla": "TSLA", "nvidia": "NVDA", "apple": "AAPL", "microsoft": "MSFT", "google": "GOOGL",
+    "alphabet": "GOOGL", "amazon": "AMZN", "meta platforms": "META", "facebook": "META",
+    "anthropic": "ANT", "cerebras": "CBRS", "coreweave": "CRWV", "spacex": "SPCX", "palantir": "PLTR",
+    "oracle": "ORCL", "intel": "INTC", "micron": "MU", "broadcom": "AVGO", "qualcomm": "QCOM",
+    "tsmc": "TSM", "taiwan semiconductor": "TSM", "asml": "ASML", "applied materials": "AMAT",
+    "robinhood": "HOOD", "coinbase": "COIN", "microstrategy": "MSTR", "texas instruments": "TXN",
+    "netflix": "NFLX", "paypal": "PYPL", "arm holdings": "ARM", "super micro": "SMCI",
+    "supermicro": "SMCI", "marvell": "MRVL", "dell": "DELL", "vertiv": "VRT", "salesforce": "CRM",
+    "snowflake": "SNOW", "uber": "UBER", "disney": "DIS", "boeing": "BA", "ford": "F",
+    "general motors": "GM", "walmart": "WMT", "jpmorgan": "JPM", "berkshire": "BRK.B",
+    "shopify": "SHOP", "sofi": "SOFI", "rivian": "RIVN", "gamestop": "GME", "starbucks": "SBUX",
+    "nike": "NKE", "costco": "COST", "exxon": "XOM", "chevron": "CVX", "ast spacemobile": "ASTS",
+}
+_NOT_TICKERS = {"AI", "SEC", "FED", "CEO", "CFO", "US", "USA", "ECB", "IPO", "ETF", "GDP", "CPI", "OPEC",
+                "EU", "UK", "FOMC", "BLS", "CFTC", "BOE", "API", "AND", "OR", "THE", "NEWS", "I", "A"}
+
+
+def detect_tickers(question, extra=(), limit=3):
+    """Tickers a chat question asks about: ``$TSLA``, a known ticker such as ``NVDA``, or a name such as "Tesla".
+
+    Args:
+        question: the user's text.
+        extra: more tickers to trust when written bare (e.g. the WATCHLIST).
+        limit: at most this many tickers (each one is an API call).
+    """
+    import re
+    q = str(question or "")
+    found = []                                  # (position in the question, ticker)
+    known = set(COMPANY_TICKERS.values()) | {str(t).strip().upper() for t in extra if str(t).strip()}
+    for m in re.finditer(r"\$([A-Za-z][A-Za-z0-9.\-]{0,9})", q):
+        found.append((m.start(), m.group(1).upper()))
+    for m in re.finditer(r"\b([A-Z][A-Z0-9]{0,4}(?:\.[AB])?)\b", q):
+        tok = m.group(1)
+        if tok in known and tok not in _NOT_TICKERS and q[max(m.start() - 1, 0)] != "$":
+            found.append((m.start(), tok))
+    low = q.lower()
+    for name, tick in COMPANY_TICKERS.items():
+        for m in re.finditer(rf"\b{re.escape(name)}\b", low):
+            found.append((m.start(), tick))
+    out = []
+    for _, t in sorted(found):
+        if t not in out:
+            out.append(t)
+    return out[:limit]
+
+
+def company_news_frame(labeled, names=None):
+    """Turn labeled Finnhub rows into rows ``current_news_frame`` accepts.
+
+    The ticker and company name go into ``source``, so "Tesla news" still matches a headline that
+    only says "Musk" or "the EV maker".
+    """
+    if labeled is None or not len(labeled):
+        return pd.DataFrame(columns=["title", "summary", "source", "date", "link", "topic", "tone"])
+    rev = {v: k.title() for k, v in COMPANY_TICKERS.items()}
+    if names:
+        rev.update(names)
+    who = labeled["ticker"].map(lambda t: f"{rev[t]} ({t})" if t in rev else t)
+    return pd.DataFrame({"title": labeled["headline"], "summary": labeled["summary"],
+                         "source": who + " · " + labeled["source"].fillna(""), "date": labeled["date"],
+                         "link": labeled["url"], "topic": labeled["topic"], "tone": labeled["tone"]})
+
+
+def add_to_chat(bot, chat, rows):
+    """Add new articles to a running chat (its memory is kept). Returns how many were new."""
+    if rows is None or not len(rows):
+        return 0
+    new = current_news_frame(rows)
+    links = set(chat.df["link"].fillna("")) - {""}
+    new = new[~new["link"].fillna("").isin(links) & ~new["title"].isin(set(chat.df["title"]))]
+    if not len(new):
+        return 0
+    df = pd.concat([chat.df, new], ignore_index=True)
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    chat.df = df.sort_values("date", ascending=False, na_position="last").reset_index(drop=True)
+    chat.search = SemanticSearchEngine(chat.df, bot.embedder, bot.embedder.encode(chat.df["full_text"].tolist()))
+    return len(new)
