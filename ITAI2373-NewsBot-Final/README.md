@@ -10,6 +10,14 @@ NewsBot 2.0 builds on my midterm, the Market NewsBot Intelligence System
 
 *Informational only, not investment, tax, or legal advice.*
 
+## Using NewsBot for trading analysis
+
+**Not financial advice.** NewsBot organizes and summarizes public news; it does not recommend trades, and its labels can be wrong. Tone is wrong about one time in five, and the topic model learned from 1987 Reuters news, so check the confidence score and the review flag before relying on a label. Do your own research: you are responsible for your own trading decisions.
+
+**Licenses.** The NewsBot code is released under the [MIT License](../LICENSE): you may use, change and share it, keeping the copyright notice, with no warranty. The data and models it uses keep their own licenses. Financial PhraseBank, which trains the tone model, is CC BY-NC-SA 3.0: personal and research use are fine, but a commercial product would need to retrain the tone model on other data. Reuters-21578 is distributed for research use, and the pretrained models (mpnet, spaCy, MarianMT) follow the licenses on their model cards.
+
+**Feedback and contributions.** Found a bug or have an idea? Open a [GitHub issue](https://github.com/ludawg329/Final_Project-NewsBot-Intelligence-System-2.0/issues); planned work is in the [roadmap](docs/ROADMAP.md).
+
 ## Quick start
 
 **Google Colab (no setup):** open any notebook in [`notebooks/`](notebooks/) with *Open in Colab* (or change `github.com` to `githubtocolab.com` in its URL) and choose **Runtime → Run all**. The first cell installs what is missing and clones this repo.
