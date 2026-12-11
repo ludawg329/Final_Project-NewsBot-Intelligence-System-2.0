@@ -21,7 +21,8 @@ RULES = [
     ("summarize", r"\b(summar|sum up|tl;?dr|brief me|recap|condense|gist|shorten|in short|key points)\w*"),
     ("count", r"\b(how many|count|number of|breakdown|distribution)\b"),
     ("tone", r"\b(tone|sentiment|mood|bullish or bearish|feel|optimistic|pessimistic|upbeat|gloomy|positive or negative)\b"),
-    ("entities", r"\b(who|which (companies|firms|people|countries)|entities|names|list the people|organi[sz]ations)\b"),    ("search", r"^\s*(only|just)\b.*\b(ones?|articles|stories|news|items)\b"),   # "only the bearish ones": narrow the last search
+    ("entities", r"\b(who|which (companies|firms|people|countries)|entities|names|list the people|organi[sz]ations)\b"),
+    ("search", r"^\s*(only|just)\b.*\b(ones?|articles|stories|news|items)\b"),   # "only the bearish ones": narrow the last search
 ]
 
 EXAMPLES = {
