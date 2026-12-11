@@ -1,0 +1,9 @@
+# Lightweight dependencies for the Streamlit web app (fits Streamlit Community Cloud's free tier).
+# The full model stack (torch, sentence-transformers, transformers, spaCy) is in ../requirements.txt.
+streamlit>=1.36
+pandas>=2.0
+numpy>=1.24
+scikit-learn>=1.3
+networkx>=3.0
+nltk>=3.8
+langdetect>=1.0.9
