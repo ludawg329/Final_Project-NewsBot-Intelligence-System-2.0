@@ -93,7 +93,7 @@ The section notebooks recompute these and add calibration error, intent accuracy
 - [User guide and FAQ](docs/user_guide.md): plain-English instructions and troubleshooting
 - [Deployment guide](docs/deployment_guide.md) and [deployment instructions](docs/deployment_instructions.md)
 - [Individual contributions](docs/individual_contributions.md)
-- [Project plan](docs/PROJECT_PLAN.md)
+- [Future enhancements roadmap](docs/ROADMAP.md)
 
 ## Repository layout
 
@@ -114,7 +114,7 @@ ITAI2373-NewsBot-Final/
 ├── tests/           test_preprocessing, test_classification, test_topic_modeling, test_integration (48 tests)
 ├── data/            raw/ (Reuters sample), processed/ (cached embeddings, dates), models/, results/
 ├── docs/            technical_documentation, user_guide, api_reference, deployment_guide,
-│                    deployment_instructions, individual_contributions, PROJECT_PLAN
+│                    deployment_instructions, individual_contributions, ROADMAP
 └── reports/         executive_summary.pdf, technical_report.pdf, presentation_slides.pdf
 ```
 
@@ -126,6 +126,6 @@ ITAI2373-NewsBot-Final/
 - **Models:** `sentence-transformers/all-mpnet-base-v2`, spaCy `en_core_web_sm`, Helsinki-NLP `opus-mt-{es,fr,de}-en`, optional `sshleifer/distilbart-cnn-12-6`.
 - Built with help from an AI assistant for code and documentation, as the course allows (see [contributions](docs/individual_contributions.md)).
 
-## Roadmap
+## Roadmap: future enhancements
 
 NewsBot 2.0 is an ongoing open project, and contributions and testing are welcome. Planned next: retraining on modern financial headlines, live Spanish, French and German feeds, a Streamlit web app, trained relation extraction, and user testing. Details, priorities and finish criteria are in [docs/ROADMAP.md](docs/ROADMAP.md); each item is tracked as a GitHub issue labeled [enhancement](https://github.com/ludawg329/Final_Project-NewsBot-Intelligence-System-2.0/issues?q=label%3Aenhancement).
