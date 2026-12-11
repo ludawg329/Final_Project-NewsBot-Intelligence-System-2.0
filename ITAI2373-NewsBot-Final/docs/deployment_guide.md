@@ -18,7 +18,7 @@ cd Final_Project-NewsBot-Intelligence-System-2.0/ITAI2373-NewsBot-Final
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
-python -m pytest -q tests                              # 58 tests should pass
+python -m pytest -q tests                              # 59 tests should pass
 jupyter notebook notebooks/                            # or use the Python API below
 ```
 
@@ -96,7 +96,8 @@ The free tier has limited memory (about 1 GB guaranteed), so the app calls `src.
 
 | Secret (app **Settings → Secrets**) | Purpose |
 |---|---|
-| `FINNHUB_API_KEY = "..."` | Free key from [finnhub.io](https://finnhub.io); turns on the **Ticker news** tab. Never put it in the code or the repository |
+| `FINNHUB_API_KEY = "..."` | Free key from [finnhub.io](https://finnhub.io); turns on the **Ticker news** tab and company lookups in Ask NewsBot. Never put it in the code or the repository |
+| `MARKETAUX_API_KEY = "..."` | Optional free key from [marketaux.com](https://www.marketaux.com) (100 requests a day, 3 articles each). Used only when Finnhub has no news for a ticker, such as a recent listing |
 
 ## GitHub news job (24/7 collection, free)
 
