@@ -538,3 +538,10 @@ Downloads the feeds in parallel. Returns `(DataFrame[source, title, link, date],
 
 ### `scripts/collect_news.py`
 `python scripts/collect_news.py --out news_history.csv [--per-feed 30] [--keep-days 180]`. Collects all catalog feeds (and `WATCHLIST` tickers when `FINNHUB_API_KEY` is set), labels new items and appends them to the CSV. Run by `.github/workflows/collect-news.yml`.
+
+### Current news for the chat (`src.lite`)
+- `current_news_frame(*tables)` → one de-duplicated table (title, content, full_text, category, tone, date, source, link) from the collected history and live feed tables, newest first. `full_text` starts with the source name so "SEC news" matches.
+- `current_news_index(bot, df, graph_sample=600)` → `{"df", "search", "graph"}`: vectors, a search engine and an entity graph for that table.
+- `current_news_chat(bot, index)` → a `ConversationalInterface` over current news with its own memory.
+
+`fetch_feed_items` also returns a `summary` column (the item's description as plain text, at most 400 characters).
