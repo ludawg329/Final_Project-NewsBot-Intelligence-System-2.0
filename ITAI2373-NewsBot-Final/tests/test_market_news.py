@@ -1,0 +1,64 @@
+"""Tests for ticker news, the feed catalog, lite helpers and the news collector (no network needed)."""
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from config.settings import FEED_CATALOG, NewsBot2Config
+from src.data_processing.feed_reader import parse_rss
+from src.data_processing.market_news import clean_ticker, fetch_company_news, parse_company_news
+from src.lite import flatten_catalog, net_tone_by_day
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import collect_news  # noqa: E402
+
+
+def test_clean_ticker():
+    assert clean_ticker(" tsla ") == "TSLA"
+    assert clean_ticker("$brk.b") == "BRK.B"
+    with pytest.raises(ValueError):
+        clean_ticker("not a ticker!")
+
+
+def test_parse_company_news_dedupes_and_sorts():
+    items = [{"headline": "Old", "datetime": 1765200000, "source": "A", "url": "u1", "summary": ""},
+             {"headline": "New", "datetime": 1765400000, "source": "B", "url": "u2", "summary": "s"},
+             {"headline": "New", "datetime": 1765300000, "source": "C", "url": "u3", "summary": ""},
+             {"headline": "", "datetime": 1765300000}]
+    df = parse_company_news(items, "TSLA")
+    assert df["headline"].tolist() == ["New", "Old"]
+    assert set(df.columns) >= {"date", "ticker", "source", "headline", "summary", "url"}
+
+
+def test_fetch_company_news_needs_key(monkeypatch):
+    monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
+    df, err = fetch_company_news("TSLA", api_key=None)
+    assert len(df) == 0 and "key" in err.lower()
+    df, err = fetch_company_news("??", api_key="x")
+    assert len(df) == 0 and "ticker" in err.lower()
+
+
+def test_feed_catalog_and_html_titles():
+    cfg = NewsBot2Config()
+    flat = flatten_catalog(cfg.feed_catalog)
+    assert flat == flatten_catalog(FEED_CATALOG) and len(flat) >= 8
+    assert all(u.startswith("https://") for u in flat.values())
+    rows = parse_rss("<item><title>Fed&#39;s &amp; Bank</title><link>x</link><pubDate>Wed, 09 Dec 2026 15:00:00 Z</pubDate></item>", "t")
+    assert rows[0]["title"] == "Fed's & Bank" and pd.notna(rows[0]["date"])
+
+
+def test_net_tone_by_day():
+    df = pd.DataFrame({"date": ["2026-12-09 10:00", "2026-12-09 11:00", "2026-12-10 09:00"],
+                       "tone": ["Bullish", "Bearish", "Bullish"]})
+    out = net_tone_by_day(df)
+    assert out["net_tone"].tolist() == [0.0, 1.0] and out["items"].tolist() == [2, 1]
+
+
+def test_collector_merge_skips_duplicates():
+    cols = collect_news.COLUMNS
+    old = pd.DataFrame([{**dict.fromkeys(cols, ""), "date": "2026-12-09", "source": "SEC", "title": "A", "link": "l1"}])
+    new = pd.DataFrame([{**dict.fromkeys(cols, ""), "date": "2026-12-10", "source": "SEC", "title": "A again", "link": "l1"},
+                        {**dict.fromkeys(cols, ""), "date": "2026-12-10", "source": "Fed", "title": "B", "link": ""}])
+    merged = collect_news.merge(old, new, keep_days=100000)
+    assert merged["title"].tolist() == ["B", "A"]
