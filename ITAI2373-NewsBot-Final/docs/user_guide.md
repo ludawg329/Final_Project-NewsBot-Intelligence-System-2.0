@@ -85,3 +85,23 @@ For many articles at once: `bot.batch_analysis([text1, text2, ...])` returns a t
 | Warnings like "using the LSA fallback" | A model could not load, so a simpler built-in method is being used. Results are a little less accurate; rerun the setup cell. |
 | Colab says it can't open a pop-up | Allow pop-ups for colab.research.google.com (address-bar icon) and retry. |
 | Running out of memory | **Runtime → Restart session**, then run only the notebook you need. |
+
+## Web app (no setup needed)
+
+**Live app:** [https://newsbot-waynelu-v2.streamlit.app/](https://newsbot-waynelu-v2.streamlit.app/). It opens in any browser, on a computer or a phone, with no sign-in. If nobody has used it for a while it is asleep: click the wake-up button and wait about a minute while it starts and trains.
+
+The web app runs in *lite* mode to fit free hosting (lighter text embeddings, no translation models, a simpler entity finder). Topic accuracy on held-out articles is about 95.6%, and tone uses the same Financial PhraseBank model as the notebooks. For the full models, use the notebooks.
+
+| Tab | What to do | What you get |
+|---|---|---|
+| **Analyze an article** | Paste an article or headline (title optional), click **Analyze** | Topic with confidence and a review flag, tone with the sentences behind it, language, entities and relationships, a summary, hidden topics, terms explained, key numbers and related 1987 articles |
+| **Batch headlines** | Paste one headline per line, or upload a CSV with a `title` column (up to 500 rows), click **Analyze batch** | A table with topic, confidence, review flag, tone and summary for each line, a tone chart and a **Download results (CSV)** button |
+| **Ticker news** | Type a stock ticker (for example TSLA) and choose how many days back | Recent company news from Finnhub with topic and tone, a tone chart, net tone by day, links to each article, a CSV download, and an in-depth analysis of any article you pick. Needs the app owner's free Finnhub key (see the deployment guide) |
+| **Live feeds** | Pick feeds by group (central banks and regulators, economic data, market news), or add any RSS feed | The latest items from each feed with topic and tone, a tone filter, a headline search and a tone-by-source chart. Refreshed at most every 10 minutes |
+| **News history** | Filter by source or topic, or search (for example "rates" or "TSLA") | Everything the GitHub news job has collected (every 30 minutes), with net tone by day, the topic mix and a CSV download |
+| **Ask NewsBot** | Type a question in plain English | The same question-and-answer interface as notebook 06 (filters, follow-ups, summaries, comparisons). It searches the 1,703 Reuters articles from 1987. Each visitor has their own conversation |
+| **About** | | What the system does, the data and the licenses |
+
+**Feeds included:** Federal Reserve press releases and speeches, SEC, CFTC, European Central Bank, Bank of England, BLS economic indicators, MarketWatch, Seeking Alpha and Investing.com. Official feeds are public; market-news feeds are for personal use, and every headline links back to the publisher.
+
+**Limits to keep in mind:** the classifier was trained on 1987 Reuters news, so modern subjects (crypto, AI chips, EVs) can get the wrong topic, so check the confidence and review flag. Tone is right about four times in five: treat it as a signal, never as a trading trigger. *Informational only, not investment, tax, or legal advice.*
