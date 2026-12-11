@@ -9,5 +9,7 @@
    python -m pytest -q tests
    ```
 3. **Use:** `from src.newsbot_system import NewsBot2IntegratedSystem; bot = NewsBot2IntegratedSystem().build()`.
+4. **Web app:** live at <https://newsbot-waynelu-v2.streamlit.app/>. Run it locally with `pip install -r app/requirements.txt && streamlit run app/streamlit_app.py`, or deploy your own copy on Streamlit Community Cloud with main file `ITAI2373-NewsBot-Final/app/streamlit_app.py`.
+5. **News job:** `.github/workflows/collect-news.yml` collects and labels news twice an hour into the `news-data` branch (free on public repositories). Optional: add a `FINNHUB_API_KEY` secret and a `WATCHLIST` variable for ticker news.
 
 Full details, configuration and offline fallbacks: [deployment_guide.md](deployment_guide.md).
