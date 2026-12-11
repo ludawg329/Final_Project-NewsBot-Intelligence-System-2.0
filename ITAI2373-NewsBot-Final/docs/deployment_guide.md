@@ -18,7 +18,7 @@ cd Final_Project-NewsBot-Intelligence-System-2.0/ITAI2373-NewsBot-Final
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
-python -m pytest -q tests                              # 54 tests should pass
+python -m pytest -q tests                              # 56 tests should pass
 jupyter notebook notebooks/                            # or use the Python API below
 ```
 
