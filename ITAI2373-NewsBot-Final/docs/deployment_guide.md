@@ -112,7 +112,9 @@ The data lives on its own branch so `main` (and the deployed app) doesn't change
 | Setting (repo **Settings → Secrets and variables → Actions**) | Type | Example |
 |---|---|---|
 | `FINNHUB_API_KEY` | secret | your free Finnhub key |
-| `WATCHLIST` | variable | `TSLA,AAPL,NVDA` |
+| `WATCHLIST` | variable | `TSLA,AAPL,NVDA` (up to 25 tickers) |
 | `NEWSBOT_USER_AGENT` | variable | `NewsBot2 (your contact email)` (the SEC asks for a contact) |
+
+The job uses Finnhub only; Marketaux's free plan (100 requests a day) is kept for on-demand lookups in the app. Each article is saved once, under the first ticker that found it.
 
 Run it by hand from **Actions → Collect news → Run workflow**. Notes: GitHub can delay scheduled runs, sometimes by an hour or more, and it turns off scheduled workflows in a public repository after 60 days with no repository activity (the job's own commits count as activity); re-enable it from the Actions tab if that happens. To run the collector locally: `python scripts/collect_news.py --out data/results/news_history.csv`.
