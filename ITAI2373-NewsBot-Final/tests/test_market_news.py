@@ -115,3 +115,19 @@ def test_on_demand_company_news_joins_the_chat(bot):
     assert add_to_chat(bot, chat, rows) == 0                                   # same link: not added twice
     assert "EV maker beats" in chat.process_query("latest Tesla news")
     assert chat.df["content"].str.contains("FOMC kept rates").any()            # older summaries kept
+
+
+def test_marketaux_fallback(monkeypatch):
+    from src.data_processing.market_news import COLUMNS, fetch_news_with_fallback, parse_marketaux
+    monkeypatch.delenv("MARKETAUX_API_KEY", raising=False)
+    payload = {"data": [{"title": "Anthropic shares rise after Claude launch", "description": "Up 4%.",
+                         "url": "m1", "source": "reuters.com", "published_at": "2026-12-11T15:00:00.000000Z"},
+                        {"title": ""}]}
+    df = parse_marketaux(payload, "ANT")
+    assert df["headline"].tolist() == ["Anthropic shares rise after Claude launch"] and df["ticker"][0] == "ANT"
+    empty = lambda *a, **k: (pd.DataFrame(columns=COLUMNS), None)          # noqa: E731
+    found = lambda *a, **k: (df, None)                                    # noqa: E731
+    assert fetch_news_with_fallback("ANT", finnhub=found, marketaux=empty)[2] == "Finnhub"
+    assert fetch_news_with_fallback("ANT", finnhub=empty, marketaux=found)[2] == "Finnhub"     # no fallback key
+    out, err, provider = fetch_news_with_fallback("ANT", marketaux_key="k", finnhub=empty, marketaux=found)
+    assert provider == "Marketaux" and len(out) == 1 and err is None
