@@ -12,4 +12,4 @@ Deliverables: Technical Documentation (PDF), Executive Summary (PDF), Presentati
 
 *Informational only, not investment, tax, or legal advice.*
 
-**Live web app:** [newsbot-waynelu-v2.streamlit.app](https://newsbot-waynelu-v2.streamlit.app/) (Streamlit front end; news collected twice an hour by a GitHub Actions job).
+**Live web app:** [newsbot-waynelu-v2.streamlit.app](https://newsbot-waynelu-v2.streamlit.app/) (Streamlit front end; news collected twice an hour by a GitHub Actions job; ask about any listed company and it fetches that company's latest news).
