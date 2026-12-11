@@ -24,7 +24,7 @@ from src.data_processing.feed_reader import fetch_feed_items  # noqa: E402
 from src.data_processing.market_news import fetch_company_news  # noqa: E402
 from src.lite import build_lite_bot, flatten_catalog, label_headlines  # noqa: E402
 
-COLUMNS = ["collected_at", "date", "kind", "source", "ticker", "title", "link",
+COLUMNS = ["collected_at", "date", "kind", "source", "ticker", "title", "summary", "link",
            "topic", "confidence", "review", "tone"]
 log = logging.getLogger("collect_news")
 
@@ -42,7 +42,7 @@ def gather(cfg, per_feed=30, days=3):
                 errors[f"Finnhub {t}"] = err
                 continue
             parts.append(news.rename(columns={"headline": "title", "url": "link"})
-                         .assign(kind="ticker")[["date", "kind", "source", "ticker", "title", "link"]])
+                         .assign(kind="ticker")[["date", "kind", "source", "ticker", "title", "summary", "link"]])
     items = pd.concat(parts, ignore_index=True)
     items = items[items["title"].fillna("").str.strip() != ""]
     return items, errors
