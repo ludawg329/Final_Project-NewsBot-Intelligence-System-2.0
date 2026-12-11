@@ -34,7 +34,7 @@ git clone https://github.com/ludawg329/Final_Project-NewsBot-Intelligence-System
 cd Final_Project-NewsBot-Intelligence-System-2.0/ITAI2373-NewsBot-Final
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
-python -m pytest -q tests          # 56 tests, about 10 seconds
+python -m pytest -q tests          # 58 tests, about 10 seconds
 ```
 ```python
 from src.newsbot_system import NewsBot2IntegratedSystem
@@ -117,7 +117,7 @@ ITAI2373-NewsBot-Final/
 │   ├── conversation/      query_processor, intent_classifier, response_generator
 │   └── utils/             visualization, evaluation, export
 ├── notebooks/       NewsBot_2.0_Final_Project.ipynb (main), 01–07 section notebooks
-├── tests/           test_preprocessing, test_classification, test_topic_modeling, test_integration, test_market_news (56 tests)
+├── tests/           test_preprocessing, test_classification, test_topic_modeling, test_integration, test_market_news (58 tests)
 ├── app/             streamlit_app.py (live web app), requirements.txt
 ├── scripts/         collect_news.py (GitHub Actions news job)
 ├── data/            raw/ (Reuters sample), processed/ (cached embeddings, dates), models/, results/
