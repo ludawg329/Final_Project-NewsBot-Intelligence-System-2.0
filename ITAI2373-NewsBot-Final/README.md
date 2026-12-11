@@ -14,7 +14,7 @@ NewsBot 2.0 builds on my midterm, the Market NewsBot Intelligence System
 
 **Try it:** [newsbot-waynelu-v2.streamlit.app](https://newsbot-waynelu-v2.streamlit.app/) (no sign-in; if it is asleep, click to wake it and wait about a minute).
 
-Seven tabs: analyze an article, batch headlines (CSV in and out), ticker news, live RSS feeds from central banks, regulators, economic data and market news, a news history collected twice an hour by a GitHub Actions job, the question-and-answer chat, and an About page. It runs the same `src/` code in a lighter mode that fits free hosting. Setup and secrets: [deployment guide](docs/deployment_guide.md); how to use each tab: [user guide](docs/user_guide.md).
+Seven tabs: analyze an article, batch headlines (CSV in and out), ticker news, live RSS feeds from central banks, regulators, economic data and market news, a news history collected twice an hour by a GitHub Actions job, the question-and-answer chat over current news or the 1987 archive, and an About page. It runs the same `src/` code in a lighter mode that fits free hosting. Setup and secrets: [deployment guide](docs/deployment_guide.md); how to use each tab: [user guide](docs/user_guide.md).
 
 ## Using NewsBot for trading analysis
 
@@ -34,7 +34,7 @@ git clone https://github.com/ludawg329/Final_Project-NewsBot-Intelligence-System
 cd Final_Project-NewsBot-Intelligence-System-2.0/ITAI2373-NewsBot-Final
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
-python -m pytest -q tests          # 54 tests, about 10 seconds
+python -m pytest -q tests          # 56 tests, about 10 seconds
 ```
 ```python
 from src.newsbot_system import NewsBot2IntegratedSystem
@@ -117,7 +117,7 @@ ITAI2373-NewsBot-Final/
 │   ├── conversation/      query_processor, intent_classifier, response_generator
 │   └── utils/             visualization, evaluation, export
 ├── notebooks/       NewsBot_2.0_Final_Project.ipynb (main), 01–07 section notebooks
-├── tests/           test_preprocessing, test_classification, test_topic_modeling, test_integration, test_market_news (54 tests)
+├── tests/           test_preprocessing, test_classification, test_topic_modeling, test_integration, test_market_news (56 tests)
 ├── app/             streamlit_app.py (live web app), requirements.txt
 ├── scripts/         collect_news.py (GitHub Actions news job)
 ├── data/            raw/ (Reuters sample), processed/ (cached embeddings, dates), models/, results/
