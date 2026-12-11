@@ -10,7 +10,7 @@
 | Module B | Extractive summaries with quality checks, semantic search with query expansion, content enhancement and automatic insights |
 | Module C | Language detection, MarianMT translation with a quality check, cross-language comparison, regional context |
 | Module D | Hybrid intent classifier, filters (topic, tone, time, entity), multi-part questions, conversation memory, export |
-| Engineering | `src/` package structure, configuration, error handling and fallbacks, 58 unit tests, seven section notebooks, the Streamlit web app and the GitHub news job |
+| Engineering | `src/` package structure, configuration, error handling and fallbacks, 59 unit tests, seven section notebooks, the Streamlit web app and the GitHub news job |
 | Documentation and presentation | README, technical documentation, user guide, API reference, deployment guide, executive summary, reflective journal, slides |
 
 ## Use of AI assistance
