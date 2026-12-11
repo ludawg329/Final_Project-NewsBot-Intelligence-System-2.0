@@ -6,7 +6,7 @@ NewsBot 2.0 builds on my midterm ([ITAI2373-NewsBot-Midterm](https://github.com/
 
 Main notebook: [`NewsBot_2.0_Final_Project.ipynb`](ITAI2373-NewsBot-Final/notebooks/NewsBot_2.0_Final_Project.ipynb).
 
-All project files are in **[`ITAI2373-NewsBot-Final/`](ITAI2373-NewsBot-Final/)**, the folder name the instructions require. See its [README](ITAI2373-NewsBot-Final/README.md) for the full checklist and the [project plan](ITAI2373-NewsBot-Final/docs/PROJECT_PLAN.md).
+All project files are in **[`ITAI2373-NewsBot-Final/`](ITAI2373-NewsBot-Final/)**, the folder name the instructions require. See its [README](ITAI2373-NewsBot-Final/README.md) for details, and the [future enhancements roadmap](ITAI2373-NewsBot-Final/docs/ROADMAP.md) for what comes next.
 
 Deliverables: Technical Documentation (PDF), Executive Summary (PDF), Presentation, Reflective Journal.
 
