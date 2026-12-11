@@ -26,7 +26,8 @@ from config.settings import DISCLAIMER, FEED_CATALOG  # noqa: E402
 from src.conversation.response_generator import ConversationalInterface  # noqa: E402
 from src.data_processing.feed_reader import fetch_feed_items  # noqa: E402
 from src.data_processing.market_news import fetch_company_news  # noqa: E402
-from src.lite import build_lite_bot, label_headlines, net_tone_by_day  # noqa: E402
+from src.lite import (build_lite_bot, current_news_chat, current_news_frame, current_news_index,  # noqa: E402
+                      flatten_catalog, label_headlines, net_tone_by_day)
 
 REPO_URL = "https://github.com/ludawg329/Final_Project-NewsBot-Intelligence-System-2.0"
 HISTORY_URL = ("https://raw.githubusercontent.com/ludawg329/Final_Project-NewsBot-Intelligence-System-2.0/"
@@ -82,13 +83,32 @@ def load_history():
         return pd.DataFrame(), type(e).__name__
 
 
-def chat_for_session(bot):
-    """One conversation memory per visitor, so follow-up questions don't mix between users."""
-    if "chat" not in st.session_state:
-        st.session_state.chat = ConversationalInterface(bot.df, bot.search, bot.summarizer, bot.entities,
-                                                        bot.graph, results_dir=bot.cfg.results_dir)
-        st.session_state.history = []
-    return st.session_state.chat
+@st.cache_resource(ttl=1800, show_spinner="Indexing current news (collected history + live feeds)...")
+def current_index():
+    """Search index over the collected history plus the latest items from every feed (rebuilt every 30 min)."""
+    bot = load_bot()
+    hist, _ = load_history()
+    feed, _ = cached_feed(tuple(sorted(flatten_catalog(FEED_CATALOG).items())), 20)
+    df = current_news_frame(hist, feed)
+    return current_news_index(bot, df) if len(df) else None
+
+
+def chat_for_session(bot, mode):
+    """One conversation memory per visitor and per source, so follow-ups don't mix between users."""
+    if mode == "current":
+        index = current_index()
+        if index is None:
+            return None
+        if st.session_state.get("chat_current_index") is not index:      # data refreshed: start a new memory
+            st.session_state.chat_current = current_news_chat(bot, index)
+            st.session_state.chat_current_index = index
+            st.session_state.history_current = []
+        return st.session_state.chat_current
+    if "chat_archive" not in st.session_state:
+        st.session_state.chat_archive = ConversationalInterface(bot.df, bot.search, bot.summarizer, bot.entities,
+                                                                bot.graph, results_dir=bot.cfg.results_dir)
+        st.session_state.history_archive = []
+    return st.session_state.chat_archive
 
 
 TONE_ICON = {"Bullish": "🟢 Bullish", "Bearish": "🔴 Bearish", "Neutral": "⚪ Neutral"}
@@ -297,21 +317,37 @@ with tab_hist:
         st.download_button("Download history (CSV)", view.to_csv(index=False), "news_history.csv", "text/csv")
 
 with tab_chat:
-    st.subheader("Ask NewsBot about the 1987 Reuters archive")
-    st.caption('Try: "show me bearish oil news", "only the bullish ones", "summarize the first one", '
-               '"compare oil and trade tone", "how did oil tone change over time", "how is Japan connected to OPEC".')
-    chat = chat_for_session(bot)
-    for role, msg in st.session_state.history:
-        with st.chat_message(role):
-            st.markdown(msg if role == "user" else f"```\n{msg}\n```")
-    question = st.chat_input("Ask a question")
-    if question:
-        answer = chat.process_query(question)
-        st.session_state.history += [("user", question), ("assistant", answer)]
-        st.rerun()
-    if st.session_state.history and st.button("Clear conversation"):
-        del st.session_state["chat"]
-        st.rerun()
+    st.subheader("Ask NewsBot")
+    source = st.radio("Search in", ["Current news", "1987 Reuters archive"], horizontal=True,
+                      help="Current news = every headline the GitHub job has collected plus the latest items from "
+                           "all feeds. The archive = the 1,703 Reuters articles NewsBot was trained on.")
+    mode = "current" if source == "Current news" else "archive"
+    if mode == "current":
+        st.caption('Try: "latest Fed news", "show me bearish oil news this week", "only the bullish ones", '
+                   '"summarize the first one", "what\'s new from the SEC", "compare oil and interest rates tone".')
+    else:
+        st.caption('Try: "show me bearish oil news", "only the bullish ones", "summarize the first one", '
+                   '"compare oil and trade tone", "how did oil tone change over time", "how is Japan connected to OPEC".')
+    chat = chat_for_session(bot, mode)
+    if chat is None:
+        st.info("No current news is available yet. Try again in a few minutes.")
+    else:
+        if mode == "current":
+            n = len(st.session_state.chat_current_index["df"])
+            st.caption(f"Searching {n:,} current headlines (titles and short descriptions, not full articles).")
+        key = f"history_{mode}"
+        for role, msg in st.session_state[key]:
+            with st.chat_message(role):
+                st.markdown(msg if role == "user" else f"```\n{msg}\n```")
+        question = st.chat_input("Ask a question")
+        if question:
+            answer = chat.process_query(question)
+            st.session_state[key] += [("user", question), ("assistant", answer)]
+            st.rerun()
+        if st.session_state[key] and st.button("Clear conversation"):
+            for k in (f"chat_{mode}", key, "chat_current_index"):
+                st.session_state.pop(k, None)
+            st.rerun()
 
 with tab_about:
     st.subheader("About NewsBot 2.0")
@@ -323,7 +359,7 @@ It combines four modules:
   tone analysis and an entity relationship graph.
 - **Language understanding:** extractive summaries, search by meaning and automatic related-article suggestions.
 - **Multilingual:** language detection (translation runs in the notebooks; it is off here to fit free hosting).
-- **Conversation:** plain-English questions with filters and follow-ups.
+- **Conversation:** plain-English questions with filters and follow-ups, over current news or the 1987 archive.
 - **Live market news:** free RSS feeds (central banks, regulators, economic data, market news), company news by
   ticker (Finnhub) and a news history collected every 30 minutes by a GitHub Actions job.
 
