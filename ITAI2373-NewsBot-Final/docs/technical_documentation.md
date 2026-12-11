@@ -103,13 +103,13 @@ No API keys are needed. `config/api_keys_template.txt` lists optional ones; real
 | Language detection | Test samples (en/es/fr/de) | 100% | main notebook, 05 |
 | Intents | Held-out questions not in the training examples | see notebook 06 | 06 |
 | Summaries | ROUGE vs. the real Reuters headline, compared with the lead-sentence baseline | see notebook 04 | 04 |
-| System | 58 unit tests | all pass | `tests/`, 07 |
+| System | 59 unit tests | all pass | `tests/`, 07 |
 
 **Honest notes on evaluation.** The ROUGE check uses each article's real headline as a stand-in for a human summary. In the fast test build (LSA embeddings) the simple lead-sentence baseline scores slightly higher than our extractive summary (ROUGE-1 0.21 vs. 0.19), which is a known strength of the lead baseline on news; notebook 04 reports the mpnet result. The intent rules were extended after a first held-out check found two misses, so that small set is no longer fully unseen; a fresh set is the next step.
 
 ## 7. Testing
 
-`tests/` has 58 pytest tests across five files (preprocessing and data checks; classification, tone and evaluation helpers; topic modeling; end-to-end integration, multilingual and conversation). They use `build(fast=True)`, which skips downloads and uses the LSA fallback, so they run anywhere in about 10 seconds: `python -m pytest -q tests`. Notebook 07 runs them as its last step.
+`tests/` has 59 pytest tests across five files (preprocessing and data checks; classification, tone and evaluation helpers; topic modeling; end-to-end integration, multilingual and conversation). They use `build(fast=True)`, which skips downloads and uses the LSA fallback, so they run anywhere in about 10 seconds: `python -m pytest -q tests`. Notebook 07 runs them as its last step.
 
 ## 8. Performance
 
