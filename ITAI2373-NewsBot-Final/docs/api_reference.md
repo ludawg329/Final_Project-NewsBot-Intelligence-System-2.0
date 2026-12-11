@@ -545,3 +545,10 @@ Downloads the feeds in parallel. Returns `(DataFrame[source, title, link, date],
 - `current_news_chat(bot, index)` → a `ConversationalInterface` over current news with its own memory.
 
 `fetch_feed_items` also returns a `summary` column (the item's description as plain text, at most 400 characters).
+
+### On-demand company news in the chat (`src.lite`)
+- `detect_tickers(question, extra=(), limit=3)` → tickers a question asks about, in the order written: `$TSLA` (any ticker), a known ticker such as `NVDA`, or a company name such as "Tesla" (from `COMPANY_TICKERS`). Words such as SEC, Fed and AI are never treated as tickers.
+- `company_news_frame(labeled, names=None)` → turns labeled Finnhub rows into rows for `current_news_frame`; the source reads "Tesla (TSLA) · Reuters" so name searches match.
+- `add_to_chat(bot, chat, rows)` → adds new articles to a running chat, keeps its memory and returns how many were new (links already in the chat are skipped).
+
+In the web app, a Current news question that names a company or ticker first fetches that company's last 7 days of Finnhub news (cached for 10 minutes, at most 3 tickers per question) and the answer starts with a line saying what was fetched.
