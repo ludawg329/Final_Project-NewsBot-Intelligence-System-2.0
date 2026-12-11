@@ -167,9 +167,9 @@ class NewsBot2IntegratedSystem:
 
     process_query = query_interface
 
-    def live_feed(self, limit=20):
-        """Latest dated items from the official feeds, with topic and tone."""
-        feed, errors = fetch_feed_items(self.cfg.feeds, self.cfg.user_agent, limit)
+    def live_feed(self, limit=20, feeds=None):
+        """Latest dated items from RSS feeds (default: ``cfg.feeds``), with topic and tone."""
+        feed, errors = fetch_feed_items(feeds or self.cfg.feeds, self.cfg.user_agent, limit)
         if len(feed):
             labs = self.classifier.predict(feed["title"].tolist())
             feed["topic"] = [x["topic"] for x in labs]
