@@ -517,3 +517,24 @@ Line chart of the ``top`` most variable columns of a period-indexed table.
 ### `plot_language_coverage(processed, title='Tone by language (after translation)')`
 
 
+## Web app and live news helpers
+
+### `config.settings.FEED_CATALOG`
+`{group: {feed name: RSS URL}}` with ten free feeds (central banks and regulators, economic data, market news). Also available as `NewsBot2Config().feed_catalog`. `bot.live_feed(limit=20, feeds=None)` accepts any `{name: url}` dict.
+
+### `src.data_processing.feed_reader.fetch_feed_items(feeds, user_agent, limit=20, timeout=20, workers=8)`
+Downloads the feeds in parallel. Returns `(DataFrame[source, title, link, date], errors)`; titles have HTML entities decoded and dates are converted to US Central time.
+
+### `src.data_processing.market_news`
+- `clean_ticker(symbol)` → upper-case ticker such as `"TSLA"`; raises `ValueError` for anything that isn't a ticker.
+- `fetch_company_news(symbol, days=7, api_key=None, limit=50)` → `(DataFrame[date, ticker, source, headline, summary, url], error)`. Uses Finnhub's company-news API; the key defaults to `FINNHUB_API_KEY`. `error` is `None` or a short message (missing key, bad ticker, rate limit).
+- `parse_company_news(items, ticker, limit=50)` → tidy, de-duplicated DataFrame, newest first.
+
+### `src.lite`
+- `build_lite_bot(config=None, with_dates=True)` → a `NewsBot2IntegratedSystem` built for small servers (see the deployment guide).
+- `label_headlines(bot, df, text_col="title")` → adds `topic`, `confidence`, `review`, `tone` columns.
+- `flatten_catalog(catalog)` → `{name: url}`.
+- `net_tone_by_day(df, date_col="date", tone_col="tone")` → DataFrame of daily `net_tone` (share bullish minus share bearish) and `items`.
+
+### `scripts/collect_news.py`
+`python scripts/collect_news.py --out news_history.csv [--per-feed 30] [--keep-days 180]`. Collects all catalog feeds (and `WATCHLIST` tickers when `FINNHUB_API_KEY` is set), labels new items and appends them to the CSV. Run by `.github/workflows/collect-news.yml`.
