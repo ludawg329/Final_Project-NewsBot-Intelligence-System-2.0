@@ -103,13 +103,13 @@ No API keys are needed. `config/api_keys_template.txt` lists optional ones; real
 | Language detection | Test samples (en/es/fr/de) | 100% | main notebook, 05 |
 | Intents | Held-out questions not in the training examples | see notebook 06 | 06 |
 | Summaries | ROUGE vs. the real Reuters headline, compared with the lead-sentence baseline | see notebook 04 | 04 |
-| System | 48 unit tests | all pass | `tests/`, 07 |
+| System | 54 unit tests | all pass | `tests/`, 07 |
 
 **Honest notes on evaluation.** The ROUGE check uses each article's real headline as a stand-in for a human summary. In the fast test build (LSA embeddings) the simple lead-sentence baseline scores slightly higher than our extractive summary (ROUGE-1 0.21 vs. 0.19), which is a known strength of the lead baseline on news; notebook 04 reports the mpnet result. The intent rules were extended after a first held-out check found two misses, so that small set is no longer fully unseen; a fresh set is the next step.
 
 ## 7. Testing
 
-`tests/` has 48 pytest tests across four files (preprocessing and data checks; classification, tone and evaluation helpers; topic modeling; end-to-end integration, multilingual and conversation). They use `build(fast=True)`, which skips downloads and uses the LSA fallback, so they run anywhere in about 10 seconds: `python -m pytest -q tests`. Notebook 07 runs them as its last step.
+`tests/` has 54 pytest tests across five files (preprocessing and data checks; classification, tone and evaluation helpers; topic modeling; end-to-end integration, multilingual and conversation). They use `build(fast=True)`, which skips downloads and uses the LSA fallback, so they run anywhere in about 10 seconds: `python -m pytest -q tests`. Notebook 07 runs them as its last step.
 
 ## 8. Performance
 
@@ -127,3 +127,13 @@ Building the full system in Colab takes a few minutes, mostly loading mpnet, dow
 ## 10. Future work
 
 Fine-tune a transformer classifier on modern headlines; a multilingual embedding model for search across languages without translation; real foreign-language feeds and a proper translation test set; a trained relation-extraction model; a Streamlit web front end on the same `src/` code.
+
+## Web application and live news pipeline
+
+**Live app:** [https://newsbot-waynelu-v2.streamlit.app/](https://newsbot-waynelu-v2.streamlit.app/) (Streamlit Community Cloud). **Code:** `app/streamlit_app.py`, `src/lite.py`, `src/data_processing/market_news.py`, `scripts/collect_news.py`, `.github/workflows/collect-news.yml`.
+
+- **Front end.** A Streamlit app with seven tabs: single-article analysis, batch headlines (paste or CSV upload, CSV download), ticker news, live RSS feeds, collected news history, the conversational interface and an About page. It calls the same `src/` methods as the notebooks (`comprehensive_analysis`, `batch_analysis`, `query_interface`), so there is no separate model code.
+- **Lite build.** `build_lite_bot()` builds the system with `fast=True` (LSA embeddings, regex entities, no translation) to fit the free host's memory, then swaps in the Financial PhraseBank tone model. Held-out topic accuracy in lite mode is 95.6%, against 95.0% for mpnet in the notebook run. The bot is cached once per server; chat memory is per visitor.
+- **Live sources.** `FEED_CATALOG` holds ten free RSS feeds in three groups (central banks and regulators, economic data, market news). Feeds are fetched in parallel and HTML entities in titles are decoded. `fetch_company_news()` reads Finnhub's company-news API by ticker; the key comes from an environment variable or Streamlit secret, never from the repository.
+- **Collection.** A GitHub Actions workflow runs the collector twice an hour. New items are de-duplicated by link (or source and title), labeled with topic, confidence and tone, and appended to `news_history.csv` on a separate `news-data` branch (180 days kept). The app's News history tab charts net tone by day (share bullish minus share bearish) and the topic mix.
+- **Limits.** Free hosting sleeps when idle (about a minute to wake and retrain); scheduled GitHub runs can be delayed; publisher feeds and Finnhub's free plan are for personal use.
