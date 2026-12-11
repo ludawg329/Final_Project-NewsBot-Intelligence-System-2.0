@@ -3,92 +3,117 @@
 **Author:** Wayne Lu  
 **Course:** ITAI 2373, Natural Language Processing, Houston Community College  
 **Instructor:** Professor Sridhar Ganti  
-**Due:** Friday, December 11, 2026, 11:59 PM CT (24-hour grace period; presentations are scheduled during the final week)
+**Due:** Friday, December 11, 2026, 11:59 PM CT
 
 NewsBot 2.0 builds on my midterm, the Market NewsBot Intelligence System
-([ITAI2373-NewsBot-Midterm](https://github.com/ludawg329/ITAI2373-NewsBot-Midterm)). The midterm sorts market news into topics, scores tone, pulls out names and numbers, and checks a watchlist. The final grows that into a full news intelligence system with topic discovery, summaries, multiple languages, and a question-and-answer interface.
+([ITAI2373-NewsBot-Midterm](https://github.com/ludawg329/ITAI2373-NewsBot-Midterm)). The midterm sorted market news into topics, scored tone, and pulled out names and numbers. NewsBot 2.0 turns that into one integrated news-intelligence system: topic discovery and trends, summaries, search by meaning, multiple languages, and a question-and-answer interface with memory.
 
-**Main notebook (working first version, runs end to end):** [`notebooks/NewsBot_2.0_Final_Project.ipynb`](notebooks/NewsBot_2.0_Final_Project.ipynb) · Plan: [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md) (course instructions are on Canvas).
+*Informational only, not investment, tax, or legal advice.*
 
-## Required Modules (Advanced Analysis, 75 pts)
+## Quick start
 
-### Module A: Advanced Content Analysis Engine (Topic Modeling, 20 pts)
-- [ ] Enhanced multi-level classification with confidence scoring
-- [ ] Topic discovery with LDA and NMF, plus topic evolution over time
-- [ ] Interactive topic visualization and content clustering
-- [ ] Sentiment evolution (tone tracked over time)
-- [ ] Entity relationship mapping (people, organizations, events)
+**Google Colab (no setup):** open any notebook in [`notebooks/`](notebooks/) with *Open in Colab* (or change `github.com` to `githubtocolab.com` in its URL) and choose **Runtime → Run all**. The first cell installs what is missing and clones this repo.
 
-### Module B: Language Understanding & Generation (20 pts)
-- [ ] Article summarization (extractive and/or abstractive)
-- [ ] Content enhancement and automatic insight generation
-- [ ] Semantic search with embeddings
-- [ ] Query understanding and query expansion
+**Locally:**
+```bash
+git clone https://github.com/ludawg329/Final_Project-NewsBot-Intelligence-System-2.0.git
+cd Final_Project-NewsBot-Intelligence-System-2.0/ITAI2373-NewsBot-Final
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+python -m pytest -q tests          # 48 tests, about 10 seconds
+```
+```python
+from src.newsbot_system import NewsBot2IntegratedSystem
+bot = NewsBot2IntegratedSystem().build()
+bot.comprehensive_analysis("The central bank raised its discount rate by half a point ...")
+bot.query_interface("show me bearish oil news")
+bot.query_interface("only the bullish ones")
+```
 
-### Module C: Multilingual Intelligence (20 pts)
-- [ ] Language detection with confidence
-- [ ] Translation integration
-- [ ] Cross-language coverage comparison
-- [ ] Cultural and regional context
+## Notebooks
 
-### Module D: Conversational Interface (15 pts)
-- [ ] Intent classification for user queries
-- [ ] Natural language queries, including multi-part questions ("Show me positive tech news from this week")
-- [ ] Conversation context and follow-up questions
-- [ ] Helpful responses, personalized insights, and on-demand export of reports and charts
+| Notebook | What it shows |
+|---|---|
+| [`NewsBot_2.0_Final_Project.ipynb`](notebooks/NewsBot_2.0_Final_Project.ipynb) | The full walkthrough of all four modules in one notebook (executed, with outputs) |
+| [`01_Data_Exploration`](notebooks/01_Data_Exploration.ipynb) | Data checks, original 1987 dates joined back on, cleaning, features |
+| [`02_Advanced_Classification`](notebooks/02_Advanced_Classification.ipynb) | Two-level labels with confidence, calibration, review threshold, tone, entity graph with typed links |
+| [`03_Topic_Modeling`](notebooks/03_Topic_Modeling.ipynb) | Choosing the number of topics, LDA vs NMF, interactive chart, clustering, topic and tone trends, unusual weeks |
+| [`04_Language_Models`](notebooks/04_Language_Models.ipynb) | Summaries with ROUGE and grounding checks, headlines, multi-article summary, semantic search, query expansion, enhancement, insights |
+| [`05_Multilingual_Analysis`](notebooks/05_Multilingual_Analysis.ipynb) | Language detection, MarianMT translation with a quality check, coverage by language, regional context |
+| [`06_Conversational_Interface`](notebooks/06_Conversational_Interface.ipynb) | Intent model accuracy, time filters, multi-part questions, a conversation with follow-ups, personalized watchlist |
+| [`07_System_Integration`](notebooks/07_System_Integration.ipynb) | End-to-end analysis of new and live items, error handling, timings, unit tests, evaluation summary |
 
-### System Integration
-- [ ] All modules connected in one system (`notebooks/07_System_Integration.ipynb`)
-- [ ] Error handling and logging, unit tests for key functions
-- [ ] All notebooks run end to end in Google Colab
+## What each module does
 
-## Deliverables
+### Module A: Advanced Content Analysis Engine
+- **Two-level classification with confidence** (`src/analysis/classifier.py`): mpnet sentence vectors + logistic regression pick one of six market topics with a confidence score, runner-up topics and a review flag below 60%; keyword rules add market themes (Fed/rates, energy, deal terms, currency, trade policy). `explain_prediction` shows the closest training articles.
+- **Topic discovery** (`src/analysis/topic_modeler.py`): LDA and NMF, coherence and diversity scores to choose the number of topics, purity against the real labels, interactive chart, topic trends over time and "emerging topic" detection.
+- **Sentiment evolution** (`src/analysis/sentiment_analyzer.py`): Bullish/Bearish/Neutral model trained on Financial PhraseBank, with confidence, finance emotions (fear, greed, uncertainty, trust), weekly net tone and anomaly detection.
+- **Entity relationship mapping** (`src/analysis/ner_extractor.py`): spaCy entities plus ticker and percent rules, name normalization ("U.S." = "United States"), a weighted co-occurrence knowledge graph, typed links from sentence structure (acquire, sell, cut, raise ...), and "how is X connected to Y".
 
-GitHub repository (50 pts): public, folder `ITAI2373-NewsBot-Final/`, structure below, `requirements.txt`, docstrings, tests, meaningful commits.
+### Module B: Language Understanding & Generation
+- **Summaries** (`src/language_models/summarizer.py`): extractive (brief / balanced / detailed), optional abstractive (distilBART), multi-article summaries, headlines, and quality scores (ROUGE-1/2/L, compression, grounding).
+- **Semantic search** (`src/language_models/embeddings.py`): cosine search over cached mpnet vectors with filters, query expansion, "more like this", story clustering and near-duplicate detection.
+- **Content enhancement and insights** (`src/language_models/generator.py`): plain-English notes on market terms, key numbers, entity background from the graph, related articles, and automatic findings.
 
-| Deliverable | File name | Notes |
-|---|---|---|
-| Technical Documentation | `FP_TechnicalDoc_WayneLu_[GroupName]_ITAI2373.pdf` | Architecture, API reference, installation, configuration |
-| Executive Summary | `FP_ExecutiveSummary_WayneLu_[GroupName]_ITAI2373.pdf` | Overview, value proposition, ROI, use cases, competitive analysis |
-| Reflective Journal | `FP_ReflectiveJournal_[GroupName]_ITAI2373.pdf` | 3 pages: contributions, challenges, lessons, future improvements |
-| Presentation (choose one) | `FP_Presentation_WayneLu_[GroupName]_ITAI2373.pptx` or `FP_VideoPresentation_WayneLu_[GroupName]_ITAI2373.mp4` | 15–20 slides with speaker notes, or a 10–15 min video |
-| Web app (bonus, 30 pts) | live URL | Deployed app, code in repo, deployment and user guide |
+### Module C: Multilingual Intelligence
+- `src/multilingual/`: language detection with confidence (langdetect, with a built-in fallback) and per-sentence detection for mixed text; MarianMT translation (Spanish, French, German → English) with a reference-free quality check; cross-language coverage and event comparison; regional context (central banks, currencies, institutions).
 
-`[GroupName]` is still to be decided (see open questions in the plan).
+### Module D: Conversational Interface
+- `src/conversation/`: hybrid intent classifier (rules + trained model; search, summarize, tone, count, entities, trend, compare, connect, export, help), filters for topic, tone, time ("this week", "last month", "since 2026-12-01") and entities, multi-part questions, conversation memory for follow-ups, CSV and chart export.
 
-- [ ] Technical Documentation PDF
-- [ ] Executive Summary PDF
-- [ ] Presentation (.pptx with speaker notes, or video)
-- [ ] Reflective Journal PDF
-- [ ] User guide, FAQ, tutorial notebooks, demo video
-- [ ] 15-minute presentation with a live demo
-- [ ] Bonus: web app (30 pts) · research extension (20 pts)
+### Integration
+- `src/newsbot_system.py`: `NewsBot2IntegratedSystem` builds every component and exposes `comprehensive_analysis`, `batch_analysis`, `query_interface`, `live_feed`, `evaluate` and `generate_insights_report`. Errors in one item never stop the system; every optional library has a logged fallback.
 
-## Grading (200 points + up to 50 bonus)
+## Results (main notebook, mpnet embeddings)
 
-Core requirements: Repository 50 · Advanced analysis 75 · Documentation 40 (technical 15, user 15, business 10) · Presentation 35.  
-Assessment view: Technical excellence 100 (code quality 25, features 50, integration 15, innovation 10) · Documentation 50 · Presentation 50.
+| Measure | Result |
+|---|---|
+| Topic labels, held-out accuracy (341 articles) | 0.950 |
+| Accuracy on articles above the 0.6 review threshold / share sent to review | 0.970 / 13 articles |
+| NMF topics vs. real categories (purity, no labels used) | 0.79 |
+| Tone model accuracy (Financial PhraseBank held-out) vs. VADER | 0.783 vs. 0.559 |
+| Entity graph (400-article sample) | 1,988 entities, 13,090 links |
+| Language detection on test samples | 100% |
 
-## Repository Layout
+The section notebooks recompute these and add calibration error, intent accuracy and summary ROUGE. Details and limits: [`docs/technical_documentation.md`](docs/technical_documentation.md).
+
+## Documentation
+
+- [Technical documentation](docs/technical_documentation.md): architecture, components, data, evaluation, limits
+- [API reference](docs/api_reference.md): every public class and function
+- [User guide and FAQ](docs/user_guide.md): plain-English instructions and troubleshooting
+- [Deployment guide](docs/deployment_guide.md) and [deployment instructions](docs/deployment_instructions.md)
+- [Individual contributions](docs/individual_contributions.md)
+- [Project plan](docs/PROJECT_PLAN.md)
+
+## Repository layout
 
 ```
 ITAI2373-NewsBot-Final/
 ├── README.md
 ├── requirements.txt
-├── config/          settings.py, api_keys_template.txt (no real keys)
+├── config/          settings.py (NewsBot2Config), api_keys_template.txt (no real keys)
 ├── src/
-│   ├── data_processing/   text_preprocessor, feature_extractor, data_validator
+│   ├── newsbot_system.py  NewsBot2IntegratedSystem (all modules connected)
+│   ├── data_processing/   text_preprocessor, feature_extractor, data_validator, feed_reader
 │   ├── analysis/          classifier, sentiment_analyzer, ner_extractor, topic_modeler
 │   ├── language_models/   summarizer, generator, embeddings
 │   ├── multilingual/      translator, language_detector, cross_lingual_analyzer
 │   ├── conversation/      query_processor, intent_classifier, response_generator
 │   └── utils/             visualization, evaluation, export
 ├── notebooks/       NewsBot_2.0_Final_Project.ipynb (main), 01–07 section notebooks
-├── tests/           test_preprocessing, test_classification, test_topic_modeling, test_integration
-├── data/            raw/, processed/, models/, results/
+├── tests/           test_preprocessing, test_classification, test_topic_modeling, test_integration (48 tests)
+├── data/            raw/ (Reuters sample), processed/ (cached embeddings, dates), models/, results/
 ├── docs/            technical_documentation, user_guide, api_reference, deployment_guide,
-│                    deployment_instructions, contributions, PROJECT_PLAN
+│                    deployment_instructions, individual_contributions, PROJECT_PLAN
 └── reports/         executive_summary.pdf, technical_report.pdf, presentation_slides.pdf
 ```
 
-*Informational only, not investment, tax, or legal advice.*
+## Data and credits
+
+- **Reuters-21578** (ModApte, 1987), 1,703 single-label articles in six topics; publication dates from the original distribution (UCI).
+- **Financial PhraseBank** (Malo et al., 2014; CC BY-NC-SA 3.0) for the tone model.
+- **Live feeds:** Federal Reserve and SEC press-release RSS (headline, date and link only).
+- **Models:** `sentence-transformers/all-mpnet-base-v2`, spaCy `en_core_web_sm`, Helsinki-NLP `opus-mt-{es,fr,de}-en`, optional `sshleifer/distilbart-cnn-12-6`.
+- Built with help from an AI assistant for code and documentation, as the course allows (see [contributions](docs/individual_contributions.md)).

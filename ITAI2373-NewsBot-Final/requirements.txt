@@ -1,17 +1,22 @@
-# Tested with Python 3.12. Pinned versions are added as each module is built.
-pandas
-numpy
-scikit-learn
-nltk
-spacy
-sentence-transformers
-transformers
-torch
-sentencepiece
-sacremoses
-langdetect
-networkx
-matplotlib
-seaborn
-jupyter
-pytest
+# NewsBot 2.0 dependencies (tested on Python 3.10-3.13; Google Colab has most of these preinstalled).
+# Core (required)
+pandas>=2.0
+numpy>=1.24
+scikit-learn>=1.3
+matplotlib>=3.7
+networkx>=3.0
+# NLP models (optional at import time: each module falls back gracefully if one is missing)
+nltk>=3.8
+spacy>=3.7            # then: python -m spacy download en_core_web_sm
+sentence-transformers>=2.6
+transformers>=4.40
+torch>=2.1
+sentencepiece>=0.1.99   # MarianMT translation tokenizers
+sacremoses>=0.1.1
+langdetect>=1.0.9
+# Charts and notebooks
+plotly>=5.18
+seaborn>=0.13
+jupyter>=1.0
+# Tests
+pytest>=7.4

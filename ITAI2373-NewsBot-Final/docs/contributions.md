@@ -1,3 +1,3 @@
 # Contributions
 
-To be written. See `PROJECT_PLAN.md` for timing.
+See [individual_contributions.md](individual_contributions.md) (the file name the course instructions use).
