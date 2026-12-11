@@ -9,6 +9,7 @@ import pandas as pd
 from config.settings import NewsBot2Config
 
 from .analysis.sentiment_analyzer import SentimentEvolutionTracker
+from .conversation.response_generator import ConversationalInterface
 from .data_processing.data_validator import attach_reuters_dates, load_articles
 from .language_models.embeddings import SemanticSearchEngine
 from .language_models.generator import ContentEnhancer
@@ -66,3 +67,44 @@ def net_tone_by_day(df, date_col="date", tone_col="tone"):
     score = d[tone_col].map({"Bullish": 1, "Bearish": -1}).fillna(0)
     g = score.groupby(d["day"])
     return pd.DataFrame({"net_tone": g.mean().round(3), "items": g.size()})
+
+
+def current_news_frame(*tables):
+    """Combine collected history and live feed tables into one de-duplicated article table.
+
+    Each input needs ``title``, ``source``, ``date``, ``topic``, ``tone`` and optionally ``summary``
+    and ``link``. The result has the columns the chat expects (``title``, ``full_text``, ``category``,
+    ``tone``, ``date``, ``content``), newest first. ``full_text`` starts with the source name, so questions such
+    as "SEC news" or "only the Bank of England" match it.
+    """
+    parts = [t for t in tables if t is not None and len(t)]
+    if not parts:
+        return pd.DataFrame(columns=["title", "content", "full_text", "category", "tone", "date", "source", "link"])
+    df = pd.concat(parts, ignore_index=True)
+    for col in ("summary", "link", "source"):
+        if col not in df:
+            df[col] = ""
+    df = df[df["title"].fillna("").str.strip() != ""].copy()
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df["key"] = df["link"].fillna("").where(df["link"].fillna("") != "", df["source"].fillna("") + "|" + df["title"])
+    df = df.sort_values("date", ascending=False, na_position="last").drop_duplicates("key").drop(columns="key")
+    summary = df["summary"].fillna("").astype(str).str.strip()
+    df["content"] = (df["title"].str.strip().str.rstrip(".") + ". " + summary).str.strip()
+    df["full_text"] = (df["source"].fillna("") + ": " + df["content"]).str.strip()
+    df["category"] = df["topic"]
+    cols = ["title", "content", "full_text", "category", "tone", "date", "source", "link"]
+    return df[cols].reset_index(drop=True)
+
+
+def current_news_index(bot, df, graph_sample=600):
+    """Vectors, search engine and entity graph for a current-news table (built once, then shared)."""
+    vectors = bot.embedder.encode(df["full_text"].tolist())
+    search = SemanticSearchEngine(df, bot.embedder, vectors)
+    graph = bot.entities.build_knowledge_graph(df["full_text"].head(graph_sample).tolist()) if len(df) else None
+    return {"df": df, "search": search, "graph": graph}
+
+
+def current_news_chat(bot, index, results_dir=None):
+    """A conversation over current news, with its own memory."""
+    return ConversationalInterface(index["df"], index["search"], bot.summarizer, bot.entities, index["graph"],
+                                   results_dir=results_dir or bot.cfg.results_dir)
