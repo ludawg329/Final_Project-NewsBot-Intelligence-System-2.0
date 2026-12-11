@@ -1,11 +1,13 @@
-"""Live, dated news from official RSS feeds (Federal Reserve, SEC).
+"""Live, dated news from RSS feeds (Federal Reserve and SEC by default; more in ``FEED_CATALOG``).
 
-Only official feeds are used, with a declared User-Agent; only headline, date and link are kept.
+Feeds are read with a declared User-Agent; only headline, date and link are kept.
 A failed feed is reported and skipped, never fatal.
 """
+import html
 import logging
 import re
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
@@ -14,7 +16,7 @@ log = logging.getLogger("newsbot2")
 
 def _tag(item, tag):
     m = re.search(rf"<{tag}[^>]*>(.*?)</{tag}>", item, re.S)
-    return re.sub(r"<!\[CDATA\[|\]\]>", "", m.group(1)).strip() if m else ""
+    return html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", m.group(1)).strip()) if m else ""
 
 
 def parse_rss(xml, source, limit=None):
@@ -26,18 +28,24 @@ def parse_rss(xml, source, limit=None):
     return rows
 
 
-def fetch_feed_items(feeds, user_agent, limit=20, timeout=20):
-    """Download and parse each feed. Returns ``(DataFrame, errors)``."""
+def _fetch_one(src, url, user_agent, limit, timeout):
+    req = urllib.request.Request(url, headers={"User-Agent": user_agent, "Accept": "application/rss+xml, application/xml, text/xml"})
+    xml = urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "ignore")
+    return parse_rss(xml, src, limit)
+
+
+def fetch_feed_items(feeds, user_agent, limit=20, timeout=20, workers=8):
+    """Download and parse each feed (several at once). Returns ``(DataFrame, errors)``."""
     rows, errors = [], {}
-    for src, url in feeds.items():
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": user_agent, "Accept": "application/rss+xml, application/xml, text/xml"})
-            xml = urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "ignore")
-            rows += parse_rss(xml, src, limit)
-        except Exception as e:
-            errors[src] = f"{type(e).__name__}: {e}"
-            log.warning("Feed unavailable (%s): %s", src, e)
+    with ThreadPoolExecutor(max_workers=max(1, min(workers, len(feeds) or 1))) as pool:
+        futures = {pool.submit(_fetch_one, src, url, user_agent, limit, timeout): src for src, url in feeds.items()}
+        for fut, src in futures.items():
+            try:
+                rows += fut.result()
+            except Exception as e:
+                errors[src] = f"{type(e).__name__}: {e}"
+                log.warning("Feed unavailable (%s): %s", src, e)
     df = pd.DataFrame(rows, columns=["source", "title", "link", "date"])
     if len(df):
-        df["date"] = df["date"].dt.tz_convert("America/Chicago").dt.tz_localize(None)
+        df["date"] = pd.to_datetime(df["date"], utc=True).dt.tz_convert("America/Chicago").dt.tz_localize(None)
     return df, errors
