@@ -10,6 +10,12 @@ NewsBot 2.0 builds on my midterm, the Market NewsBot Intelligence System
 
 *Informational only, not investment, tax, or legal advice.*
 
+## Live web app
+
+**Try it:** [newsbot-waynelu-v2.streamlit.app](https://newsbot-waynelu-v2.streamlit.app/) (no sign-in; if it is asleep, click to wake it and wait about a minute).
+
+Seven tabs: analyze an article, batch headlines (CSV in and out), ticker news, live RSS feeds from central banks, regulators, economic data and market news, a news history collected twice an hour by a GitHub Actions job, the question-and-answer chat, and an About page. It runs the same `src/` code in a lighter mode that fits free hosting. Setup and secrets: [deployment guide](docs/deployment_guide.md); how to use each tab: [user guide](docs/user_guide.md).
+
 ## Using NewsBot for trading analysis
 
 **Not financial advice.** NewsBot organizes and summarizes public news; it does not recommend trades, and its labels can be wrong. Tone is wrong about one time in five, and the topic model learned from 1987 Reuters news, so check the confidence score and the review flag before relying on a label. Do your own research: you are responsible for your own trading decisions.
@@ -28,7 +34,7 @@ git clone https://github.com/ludawg329/Final_Project-NewsBot-Intelligence-System
 cd Final_Project-NewsBot-Intelligence-System-2.0/ITAI2373-NewsBot-Final
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
-python -m pytest -q tests          # 48 tests, about 10 seconds
+python -m pytest -q tests          # 54 tests, about 10 seconds
 ```
 ```python
 from src.newsbot_system import NewsBot2IntegratedSystem
@@ -93,7 +99,7 @@ The section notebooks recompute these and add calibration error, intent accuracy
 - [User guide and FAQ](docs/user_guide.md): plain-English instructions and troubleshooting
 - [Deployment guide](docs/deployment_guide.md) and [deployment instructions](docs/deployment_instructions.md)
 - [Individual contributions](docs/individual_contributions.md)
-- [Future enhancements roadmap](docs/ROADMAP.md)
+- [Future enhancements roadmap](docs/ROADMAP.md)- [Live web app](https://newsbot-waynelu-v2.streamlit.app/): Streamlit front end (`app/streamlit_app.py`); setup in the deployment guide
 
 ## Repository layout
 
@@ -103,15 +109,17 @@ ITAI2373-NewsBot-Final/
 ├── requirements.txt
 ├── config/          settings.py (NewsBot2Config), api_keys_template.txt (no real keys)
 ├── src/
-│   ├── newsbot_system.py  NewsBot2IntegratedSystem (all modules connected)
-│   ├── data_processing/   text_preprocessor, feature_extractor, data_validator, feed_reader
+│   ├── newsbot_system.py  NewsBot2IntegratedSystem (all modules connected); lite.py builds it for the web app and news job
+│   ├── data_processing/   text_preprocessor, feature_extractor, data_validator, feed_reader, market_news
 │   ├── analysis/          classifier, sentiment_analyzer, ner_extractor, topic_modeler
 │   ├── language_models/   summarizer, generator, embeddings
 │   ├── multilingual/      translator, language_detector, cross_lingual_analyzer
 │   ├── conversation/      query_processor, intent_classifier, response_generator
 │   └── utils/             visualization, evaluation, export
 ├── notebooks/       NewsBot_2.0_Final_Project.ipynb (main), 01–07 section notebooks
-├── tests/           test_preprocessing, test_classification, test_topic_modeling, test_integration (48 tests)
+├── tests/           test_preprocessing, test_classification, test_topic_modeling, test_integration, test_market_news (54 tests)
+├── app/             streamlit_app.py (live web app), requirements.txt
+├── scripts/         collect_news.py (GitHub Actions news job)
 ├── data/            raw/ (Reuters sample), processed/ (cached embeddings, dates), models/, results/
 ├── docs/            technical_documentation, user_guide, api_reference, deployment_guide,
 │                    deployment_instructions, individual_contributions, ROADMAP
