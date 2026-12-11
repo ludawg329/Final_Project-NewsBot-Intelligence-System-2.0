@@ -62,3 +62,26 @@ def test_collector_merge_skips_duplicates():
                         {**dict.fromkeys(cols, ""), "date": "2026-12-10", "source": "Fed", "title": "B", "link": ""}])
     merged = collect_news.merge(old, new, keep_days=100000)
     assert merged["title"].tolist() == ["B", "A"]
+
+
+def test_rss_description_becomes_plain_summary():
+    rows = parse_rss("<item><title>T</title><description>&lt;p&gt;Rates &amp;amp; jobs&lt;/p&gt;</description></item>", "s")
+    assert rows[0]["summary"] == "Rates & jobs"
+
+
+def test_current_news_chat(bot):
+    from src.lite import current_news_chat, current_news_frame, current_news_index
+    feed = pd.DataFrame({"source": ["MarketWatch", "MarketWatch", "Federal Reserve"],
+                         "title": ["Oil prices tumble as OPEC output fears return", "Oil jumps after Saudi cuts",
+                                   "Federal Reserve holds interest rates steady"],
+                         "summary": ["Crude futures fell.", "", "The FOMC kept rates unchanged."],
+                         "link": ["a", "b", "c"], "date": pd.to_datetime(["2026-12-11", "2026-12-09", "2026-12-10"]),
+                         "topic": ["Crude Oil", "Crude Oil", "Interest Rates"], "tone": ["Bearish", "Bullish", "Neutral"]})
+    older = feed.iloc[[2]].drop(columns="summary")            # same item collected earlier: kept once
+    df = current_news_frame(older, feed)
+    assert len(df) == 3 and df["full_text"].str.startswith(("MarketWatch:", "Federal Reserve:")).all()
+    chat = current_news_chat(bot, current_news_index(bot, df))
+    assert "Oil prices tumble" in chat.process_query("show me oil news")
+    narrowed = chat.process_query("only the bearish ones")
+    assert "Oil prices tumble" in narrowed and "Saudi" not in narrowed
+    assert "Federal Reserve holds" in chat.process_query("latest Federal Reserve news")
