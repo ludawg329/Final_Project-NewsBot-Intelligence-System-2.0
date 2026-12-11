@@ -18,7 +18,7 @@ cd Final_Project-NewsBot-Intelligence-System-2.0/ITAI2373-NewsBot-Final
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
-python -m pytest -q tests                              # 48 tests should pass
+python -m pytest -q tests                              # 54 tests should pass
 jupyter notebook notebooks/                            # or use the Python API below
 ```
 
@@ -64,7 +64,54 @@ Every download has a fallback, so the system still runs:
 
 ## Production notes
 
-- **Batch use:** `bot.batch_analysis(list_of_texts)` returns a DataFrame; schedule it (cron, Colab scheduled run) on the RSS feeds for a daily digest.
+- **Batch use:** `bot.batch_analysis(list_of_texts)` returns a DataFrame. The GitHub news job (below) already runs the feeds on a schedule.
 - **Caching:** article vectors are cached by MD5 in `data/processed/`; call `bot.embedder.save_cache()` after encoding new articles.
-- **Web front end (bonus option):** the `src/` package is UI-independent, so a Streamlit or Flask app can call `comprehensive_analysis` and `query_interface` directly. The course's Flask tutorial maps onto `/analyze` → `comprehensive_analysis` and `/query` → `query_interface`.
+- **Web front end:** built with Streamlit and deployed live (see *Web app deployment* below). The `src/` package stays UI-independent, so a Flask or FastAPI front end could call `comprehensive_analysis` and `query_interface` the same way.
 - **Logging:** all modules log to the `newsbot2` logger; set `logging.basicConfig(level=logging.INFO)` for more detail.
+
+## Web app deployment (Streamlit Community Cloud)
+
+**Live app:** [https://newsbot-waynelu-v2.streamlit.app/](https://newsbot-waynelu-v2.streamlit.app/) · **Code:** `app/streamlit_app.py`, with its own light package list in `app/requirements.txt`.
+
+### Run it locally
+
+```bash
+cd ITAI2373-NewsBot-Final
+pip install -r app/requirements.txt
+streamlit run app/streamlit_app.py          # opens http://localhost:8501
+```
+
+### Deploy (free)
+
+1. Push the repository to GitHub (public).
+2. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub, click **Create app**, then **Deploy a public app from GitHub**.
+3. Repository `ludawg329/Final_Project-NewsBot-Intelligence-System-2.0`, branch `main`, main file path `ITAI2373-NewsBot-Final/app/streamlit_app.py`, then **Deploy**.
+4. Streamlit installs `app/requirements.txt` (the file next to the app, not the heavy top-level one) and starts the app. Every push to `main` redeploys it automatically.
+
+### Lite mode
+
+The free tier has limited memory (about 1 GB guaranteed), so the app calls `src.lite.build_lite_bot()`: LSA embeddings instead of mpnet, no MarianMT translation and the regex entity finder instead of spaCy. Tone still uses Financial PhraseBank, downloaded at start-up. The trained bot is cached with `st.cache_resource` and shared by all visitors; each visitor gets their own chat memory (`st.session_state`). Feeds and ticker news are cached for 10 minutes so visitors don't flood the publishers. Training takes about a minute after the app wakes up.
+
+### Secrets
+
+| Secret (app **Settings → Secrets**) | Purpose |
+|---|---|
+| `FINNHUB_API_KEY = "..."` | Free key from [finnhub.io](https://finnhub.io); turns on the **Ticker news** tab. Never put it in the code or the repository |
+
+## GitHub news job (24/7 collection, free)
+
+`.github/workflows/collect-news.yml` runs `scripts/collect_news.py` twice an hour on GitHub's free runners (free for public repositories). Each run:
+
+1. reads every feed in `FEED_CATALOG` (`config/settings.py`), plus Finnhub company news for the tickers in the `WATCHLIST` variable when the `FINNHUB_API_KEY` secret is set;
+2. skips items already saved, labels new ones with topic, confidence and tone (lite mode);
+3. appends them to `news_history.csv` on the separate **`news-data`** branch and keeps the last 180 days.
+
+The data lives on its own branch so `main` (and the deployed app) doesn't change every 30 minutes. The app's **News history** tab reads the file from that branch.
+
+| Setting (repo **Settings → Secrets and variables → Actions**) | Type | Example |
+|---|---|---|
+| `FINNHUB_API_KEY` | secret | your free Finnhub key |
+| `WATCHLIST` | variable | `TSLA,AAPL,NVDA` |
+| `NEWSBOT_USER_AGENT` | variable | `NewsBot2 (your contact email)` (the SEC asks for a contact) |
+
+Run it by hand from **Actions → Collect news → Run workflow**. Notes: GitHub can delay scheduled runs, sometimes by an hour or more, and it turns off scheduled workflows in a public repository after 60 days with no repository activity (the job's own commits count as activity); re-enable it from the Actions tab if that happens. To run the collector locally: `python scripts/collect_news.py --out data/results/news_history.csv`.
