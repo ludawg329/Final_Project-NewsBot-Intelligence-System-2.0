@@ -11,3 +11,5 @@ All project files are in **[`ITAI2373-NewsBot-Final/`](ITAI2373-NewsBot-Final/)*
 Deliverables: Technical Documentation (PDF), Executive Summary (PDF), Presentation, Reflective Journal.
 
 *Informational only, not investment, tax, or legal advice.*
+
+**Live web app:** [newsbot-waynelu-v2.streamlit.app](https://newsbot-waynelu-v2.streamlit.app/) (Streamlit front end; news collected twice an hour by a GitHub Actions job).
