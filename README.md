@@ -1,6 +1,6 @@
 # Final_Project: NewsBot Intelligence System 2.0
 
-**Author:** Wayne Lu · **Course:** ITAI 2373, Natural Language Processing, Houston Community College · **Due:** December 11, 2026, 11:59 PM CT
+**Author:** Wayne Lu · **Course:** ITAI 2373, Natural Language Processing, Houston City College · **Due:** December 11, 2026, 11:59 PM CT
 
 NewsBot 2.0 builds on my midterm ([ITAI2373-NewsBot-Midterm](https://github.com/ludawg329/ITAI2373-NewsBot-Midterm)) and adds four modules: Advanced Content Analysis Engine, Language Understanding & Generation, Multilingual Intelligence, and Conversational Interface.
 
