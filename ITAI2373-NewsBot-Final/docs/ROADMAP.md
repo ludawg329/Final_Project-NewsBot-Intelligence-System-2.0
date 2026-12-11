@@ -1,4 +1,4 @@
-# NewsBot 2.0 Roadmap
+# NewsBot 2.0: Future Enhancements Roadmap
 
 Planned enhancements after the ITAI 2373 final submission (December 2026). Each one addresses a limit described in the technical documentation, and each is tracked as a GitHub issue labeled enhancement.
 
