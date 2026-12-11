@@ -14,7 +14,7 @@ NewsBot 2.0 builds on my midterm, the Market NewsBot Intelligence System
 
 **Try it:** [newsbot-waynelu-v2.streamlit.app](https://newsbot-waynelu-v2.streamlit.app/) (no sign-in; if it is asleep, click to wake it and wait about a minute).
 
-Seven tabs: analyze an article, batch headlines (CSV in and out), ticker news, live RSS feeds from central banks, regulators, economic data and market news, a news history collected twice an hour by a GitHub Actions job, the question-and-answer chat over current news or the 1987 archive, and an About page. It runs the same `src/` code in a lighter mode that fits free hosting. Setup and secrets: [deployment guide](docs/deployment_guide.md); how to use each tab: [user guide](docs/user_guide.md).
+Seven tabs: analyze an article, batch headlines (CSV in and out), ticker news (Finnhub, with Marketaux as a backup), live RSS feeds from central banks, regulators, economic data and market news, a news history collected twice an hour by a GitHub Actions job, the question-and-answer chat over current news or the 1987 archive (name a company or ticker and it fetches that company's latest news first), and an About page. It runs the same `src/` code in a lighter mode that fits free hosting. Setup and secrets: [deployment guide](docs/deployment_guide.md); how to use each tab: [user guide](docs/user_guide.md).
 
 ## Using NewsBot for trading analysis
 
