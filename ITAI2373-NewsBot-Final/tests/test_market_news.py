@@ -87,3 +87,31 @@ def test_current_news_chat(bot):
     assert "Federal Reserve holds" in chat.process_query("latest Federal Reserve news")
     latest_oil = chat.process_query("latest oil news")
     assert latest_oil.index("Oil prices tumble") < latest_oil.index("Saudi")      # newest first
+
+
+def test_detect_tickers():
+    from src.lite import detect_tickers
+    assert detect_tickers("what's the latest Tesla news?") == ["TSLA"]
+    assert detect_tickers("any news on $crwv and NVDA") == ["CRWV", "NVDA"]
+    assert detect_tickers("show me Cerebras, Apple, Ford and Dell") == ["CBRS", "AAPL", "F"]   # capped at 3
+    assert detect_tickers("SEC and Fed news on AI") == []                                       # not tickers
+    assert detect_tickers("how is HOOD doing", extra=["HOOD"]) == ["HOOD"]
+
+
+def test_on_demand_company_news_joins_the_chat(bot):
+    from src.lite import (add_to_chat, company_news_frame, current_news_chat, current_news_frame,
+                          current_news_index, label_headlines)
+    base = pd.DataFrame({"source": ["Federal Reserve"], "title": ["Federal Reserve holds interest rates steady"],
+                         "summary": ["The FOMC kept rates unchanged."], "link": ["c"],
+                         "date": pd.to_datetime(["2026-12-10"]),
+                         "topic": ["Interest Rates"], "tone": ["Neutral"]})
+    chat = current_news_chat(bot, current_news_index(bot, current_news_frame(base)))
+    news = pd.DataFrame({"date": pd.to_datetime(["2026-12-11"]), "ticker": ["TSLA"], "source": ["Reuters"],
+                         "headline": ["Musk's EV maker beats delivery forecasts"], "summary": ["Shares rose."],
+                         "url": ["t1"]})
+    rows = company_news_frame(label_headlines(bot, news, text_col="headline"))
+    assert rows["source"].iloc[0].startswith("Tesla (TSLA)")
+    assert add_to_chat(bot, chat, rows) == 1
+    assert add_to_chat(bot, chat, rows) == 0                                   # same link: not added twice
+    assert "EV maker beats" in chat.process_query("latest Tesla news")
+    assert chat.df["content"].str.contains("FOMC kept rates").any()            # older summaries kept
