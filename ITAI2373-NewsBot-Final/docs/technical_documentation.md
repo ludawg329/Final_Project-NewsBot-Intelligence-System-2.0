@@ -1,6 +1,6 @@
 # NewsBot 2.0: Technical Documentation
 
-**Author:** Wayne Lu · ITAI 2373 Natural Language Processing · Houston Community College · December 2026
+**Author:** Wayne Lu · ITAI 2373 Natural Language Processing · Houston City College · December 2026
 
 *Informational only, not investment, tax, or legal advice.*
 
