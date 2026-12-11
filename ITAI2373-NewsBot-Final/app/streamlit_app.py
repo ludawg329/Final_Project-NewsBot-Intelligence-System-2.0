@@ -402,10 +402,11 @@ It combines four modules:
 - **Multilingual:** language detection (translation runs in the notebooks; it is off here to fit free hosting).
 - **Conversation:** plain-English questions with filters and follow-ups, over current news or the 1987 archive.
 - **Live market news:** free RSS feeds (central banks, regulators, economic data, market news), company news by
-  ticker (Finnhub) and a news history collected every 30 minutes by a GitHub Actions job.
+  ticker (Finnhub, with Marketaux as a backup), on-demand company lookups in the chat, and a news history
+  collected every 30 minutes by a GitHub Actions job.
 
 **Data:** 1,703 Reuters-21578 business articles (1987) in six market topics; Financial PhraseBank
-(CC BY-NC-SA 3.0, non-commercial) for the tone model; free RSS feeds and Finnhub company news for live items.
+(CC BY-NC-SA 3.0, non-commercial) for the tone model; free RSS feeds and Finnhub/Marketaux company news for live items.
 
 **Full version:** the notebooks in the [GitHub repository]({REPO_URL}) run the full models
 (mpnet sentence embeddings, MarianMT translation, spaCy entities).
