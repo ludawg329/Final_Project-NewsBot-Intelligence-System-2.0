@@ -529,6 +529,8 @@ Downloads the feeds in parallel. Returns `(DataFrame[source, title, link, date],
 - `clean_ticker(symbol)` → upper-case ticker such as `"TSLA"`; raises `ValueError` for anything that isn't a ticker.
 - `fetch_company_news(symbol, days=7, api_key=None, limit=50)` → `(DataFrame[date, ticker, source, headline, summary, url], error)`. Uses Finnhub's company-news API; the key defaults to `FINNHUB_API_KEY`. `error` is `None` or a short message (missing key, bad ticker, rate limit).
 - `parse_company_news(items, ticker, limit=50)` → tidy, de-duplicated DataFrame, newest first.
+- `fetch_marketaux_news(symbol, days=7, api_key=None, limit=3)` → same table from Marketaux (key defaults to `MARKETAUX_API_KEY`); `parse_marketaux(payload, ticker)` parses its JSON.
+- `fetch_news_with_fallback(symbol, days=7, finnhub_key=None, marketaux_key=None)` → `(DataFrame, error, provider)`: Finnhub first, Marketaux only when Finnhub has no articles and a Marketaux key is set.
 
 ### `src.lite`
 - `build_lite_bot(config=None, with_dates=True)` → a `NewsBot2IntegratedSystem` built for small servers (see the deployment guide).
