@@ -85,3 +85,5 @@ def test_current_news_chat(bot):
     narrowed = chat.process_query("only the bearish ones")
     assert "Oil prices tumble" in narrowed and "Saudi" not in narrowed
     assert "Federal Reserve holds" in chat.process_query("latest Federal Reserve news")
+    latest_oil = chat.process_query("latest oil news")
+    assert latest_oil.index("Oil prices tumble") < latest_oil.index("Saudi")      # newest first
