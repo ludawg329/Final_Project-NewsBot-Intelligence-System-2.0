@@ -7,8 +7,9 @@ Run locally from the ITAI2373-NewsBot-Final folder:
 Live app: https://newsbot-waynelu-v2.streamlit.app/ (Streamlit Community Cloud, free tier).
 The web version runs in "lite" mode so it fits the free hosting memory (see ``src/lite.py``).
 
-Optional secret (Streamlit app Settings > Secrets):  FINNHUB_API_KEY = "your free finnhub.io key"
-enables the Ticker news tab. The News history tab reads the CSV that the GitHub Actions job
+Optional secrets (Streamlit app Settings > Secrets):  FINNHUB_API_KEY = "your free finnhub.io key"
+enables the Ticker news tab and company lookups in the chat; MARKETAUX_API_KEY = "your free marketaux.com key"
+adds a fallback for tickers Finnhub has no news for. The News history tab reads the CSV that the GitHub Actions job
 (.github/workflows/collect-news.yml) saves to the ``news-data`` branch every 30 minutes.
 """
 import os
@@ -25,7 +26,7 @@ if str(ROOT) not in sys.path:
 from config.settings import DISCLAIMER, FEED_CATALOG  # noqa: E402
 from src.conversation.response_generator import ConversationalInterface  # noqa: E402
 from src.data_processing.feed_reader import fetch_feed_items  # noqa: E402
-from src.data_processing.market_news import fetch_company_news  # noqa: E402
+from src.data_processing.market_news import fetch_news_with_fallback  # noqa: E402
 from src.lite import (add_to_chat, build_lite_bot, company_news_frame, current_news_chat,  # noqa: E402
                       current_news_frame, current_news_index, detect_tickers, flatten_catalog,
                       label_headlines, net_tone_by_day)
@@ -43,11 +44,15 @@ def load_bot():
     return build_lite_bot()
 
 
-def finnhub_key():
+def secret(name):
     try:
-        return st.secrets.get("FINNHUB_API_KEY", "") or os.getenv("FINNHUB_API_KEY", "")
+        return st.secrets.get(name, "") or os.getenv(name, "")
     except Exception:          # no secrets file (e.g. running locally)
-        return os.getenv("FINNHUB_API_KEY", "")
+        return os.getenv(name, "")
+
+
+def finnhub_key():
+    return secret("FINNHUB_API_KEY")
 
 
 @st.cache_data(show_spinner=False)
@@ -65,13 +70,15 @@ def cached_feed(feeds_items, limit):
 
 @st.cache_data(ttl=600, show_spinner="Fetching company news...")
 def cached_ticker_news(symbol, days):
-    news, err = fetch_company_news(symbol, days, api_key=finnhub_key())
+    """Finnhub first, Marketaux as a fallback. Returns (labeled news, error, provider)."""
+    news, err, provider = fetch_news_with_fallback(symbol, days, finnhub_key=finnhub_key(),
+                                                   marketaux_key=secret("MARKETAUX_API_KEY"))
     if err or not len(news):
-        return news, err
+        return news, err, provider
     bot = load_bot()
     text = (news["headline"] + ". " + news["summary"]).str.strip(". ")
     labeled = label_headlines(bot, news.assign(text=text), text_col="text").drop(columns="text")
-    return labeled, None
+    return labeled, None, provider
 
 
 @st.cache_data(ttl=600, show_spinner="Loading collected news...")
@@ -114,7 +121,7 @@ def chat_for_session(bot, mode):
 
 
 def pull_company_news(bot, chat, question):
-    """On demand: when a question names a company or ticker, add its last 7 days of Finnhub news to the chat."""
+    """On demand: when a question names a company or ticker, add its last 7 days of news to the chat."""
     tickers = detect_tickers(question)
     if not tickers:
         return ""
@@ -126,15 +133,15 @@ def pull_company_news(bot, chat, question):
         if t in done:
             continue
         done.add(t)
-        news, err = cached_ticker_news(t, 7)
+        news, err, provider = cached_ticker_news(t, 7)
         if err:
             notes.append(f"{t}: {err}")
         elif not len(news):
-            notes.append(f"{t}: no headlines on Finnhub in the last 7 days")
+            notes.append(f"{t}: no headlines in the last 7 days")
         else:
             added = add_to_chat(bot, chat, company_news_frame(news))
-            notes.append(f"{t}: {len(news)} headlines ({added} new)")
-    return ("Fetched company news from Finnhub. " + "; ".join(notes) + ".") if notes else ""
+            notes.append(f"{t}: {len(news)} headlines from {provider} ({added} new)")
+    return ("Fetched company news. " + "; ".join(notes) + ".") if notes else ""
 
 
 TONE_ICON = {"Bullish": "🟢 Bullish", "Bearish": "🔴 Bearish", "Neutral": "⚪ Neutral"}
@@ -245,7 +252,8 @@ with tab_batch:
 
 with tab_ticker:
     st.subheader("Recent news for a stock ticker")
-    st.caption("Company news from Finnhub's free API, labeled with topic and tone. Personal use; check Finnhub's terms.")
+    st.caption("Company news from Finnhub's free API (Marketaux as a fallback when set up), labeled with topic and "
+               "tone. Personal use; check each provider's terms.")
     c1, c2 = st.columns([2, 1])
     symbol = c1.text_input("Ticker", placeholder="e.g. TSLA, AAPL, NVDA").strip()
     days = c2.slider("Days back", 1, 30, 7)
@@ -253,13 +261,13 @@ with tab_ticker:
         st.info("Ticker news needs a free Finnhub API key. The app owner adds it in the Streamlit app settings "
                 "under Secrets as FINNHUB_API_KEY (see docs/deployment_guide.md).")
     elif symbol:
-        news, err = cached_ticker_news(symbol.upper(), days)
+        news, err, provider = cached_ticker_news(symbol.upper(), days)
         if err:
             st.warning(err)
         elif not len(news):
             st.info(f"No news for {symbol.upper()} in the last {days} days.")
         else:
-            st.markdown(f"**{len(news)} articles** · tone mix")
+            st.markdown(f"**{len(news)} articles** from {provider} · tone mix")
             st.bar_chart(news["tone"].value_counts())
             daily = net_tone_by_day(news)
             if len(daily) > 1:
