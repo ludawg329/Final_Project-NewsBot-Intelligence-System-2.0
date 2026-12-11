@@ -49,6 +49,8 @@ class ResponseGenerator:
 
     @staticmethod
     def table(title, series):
+        if series is None or not len(series):
+            return f"{title}: no articles match. Try fewer filters."
         return f"{title}:\n{series.to_string()}"
 
 
