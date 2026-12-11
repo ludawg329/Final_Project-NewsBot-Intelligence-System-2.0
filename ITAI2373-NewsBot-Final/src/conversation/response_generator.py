@@ -147,7 +147,10 @@ class ConversationalInterface:
         if intent == "trend":
             return self._trend(sub, f)
         query = self._clean_query(q) or q
-        res = self.search.semantic_search(query, k=5, mask=self._mask(f))
+        latest = bool(re.search(r"\b(latest|newest|most recent|recent|what's new|whats new)\b", q.lower()))
+        res = self.search.semantic_search(query, k=30 if latest else 5, mask=self._mask(f))
+        if latest and res is not None and len(res) and "date" in res:   # "latest ...": newest of the good matches
+            res = res.sort_values("date", ascending=False, na_position="last").head(5)
         self.memory.update(filters=f, results=res)
         return self.out.search_results(res, f)
 
