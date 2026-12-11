@@ -117,3 +117,7 @@ ITAI2373-NewsBot-Final/
 - **Live feeds:** Federal Reserve and SEC press-release RSS (headline, date and link only).
 - **Models:** `sentence-transformers/all-mpnet-base-v2`, spaCy `en_core_web_sm`, Helsinki-NLP `opus-mt-{es,fr,de}-en`, optional `sshleifer/distilbart-cnn-12-6`.
 - Built with help from an AI assistant for code and documentation, as the course allows (see [contributions](docs/individual_contributions.md)).
+
+## Roadmap
+
+NewsBot 2.0 is an ongoing open project, and contributions and testing are welcome. Planned next: retraining on modern financial headlines, live Spanish, French and German feeds, a Streamlit web app, trained relation extraction, and user testing. Details, priorities and finish criteria are in [docs/ROADMAP.md](docs/ROADMAP.md); each item is tracked as a GitHub issue labeled [enhancement](https://github.com/ludawg329/Final_Project-NewsBot-Intelligence-System-2.0/issues?q=label%3Aenhancement).
