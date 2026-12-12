@@ -96,6 +96,11 @@ def test_detect_tickers():
     assert detect_tickers("show me Cerebras, Apple, Ford and Dell") == ["CBRS", "AAPL", "F"]   # capped at 3
     assert detect_tickers("SEC and Fed news on AI") == []                                       # not tickers
     assert detect_tickers("how is HOOD doing", extra=["HOOD"]) == ["HOOD"]
+    # "latest" is never an entity filter, even if a headline made "Latest" a graph node
+    from src.conversation.query_processor import QueryProcessor
+    qp = QueryProcessor(known_entities=["Latest", "Breaking", "Anthropic", "Federal Reserve"])
+    assert qp.entity_filter("latest Anthropic news") == ["Anthropic"]
+    assert qp.entity_filter("Latest Tesla news") == ["Tesla"]
 
 
 def test_on_demand_company_news_joins_the_chat(bot):
