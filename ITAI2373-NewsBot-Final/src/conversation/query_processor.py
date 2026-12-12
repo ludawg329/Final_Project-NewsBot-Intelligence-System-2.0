@@ -24,9 +24,12 @@ TONE_WORDS = {"Bullish": ["positive", "bullish", "good news", "upbeat", "optimis
               "Bearish": ["negative", "bearish", "bad news", "downbeat", "pessimistic"],
               "Neutral": ["neutral"]}
 GENERIC = {"interest", "trade", "oil", "bank", "market", "rates", "rate", "dollar", "prices", "price", "news", "energy", "money",
-           "exchange", "reserve", "central", "federal", "group", "company", "government", "world", "first", "national"}
+           "exchange", "reserve", "central", "federal", "group", "company", "government", "world", "first", "national",
+           # everyday words that also show up as "entities" in modern headlines ("Latest: ...", "Breaking: ...")
+           "latest", "newest", "recent", "breaking", "update", "updates", "today", "week", "daily", "live", "markets",
+           "stock", "stocks", "shares", "report", "says", "what's", "whats", "more", "here", "this", "that", "watch"}
 STOP_CAPS = {"Show", "Find", "Give", "Compare", "How", "What", "Who", "Which", "Summarize", "Export", "Only", "The", "News", "Any",
-             "Is", "Are", "Tell", "List", "Count", "I", "Me", "Articles", "Stories"}
+             "Is", "Are", "Tell", "List", "Count", "I", "Me", "Articles", "Stories", "Latest", "Newest", "Recent", "Breaking"}
 
 
 class QueryProcessor:
@@ -83,8 +86,13 @@ class QueryProcessor:
         if self.nlp is not None:
             ents = [normalize_entity(e.text) for e in self.nlp(q).ents if e.label_ in ("ORG", "GPE", "PERSON", "NORP")]
         if not ents:
-            ents = [normalize_entity(w) for w in re.findall(r"\b[A-Z][A-Za-z&.]+(?:\s+[A-Z][A-Za-z&.]+)*", q)
-                    if w not in STOP_CAPS and w.lower() not in GENERIC]
+            for w in re.findall(r"\b[A-Z][A-Za-z&.]+(?:\s+[A-Z][A-Za-z&.]+)*", q):
+                words = w.split()                     # "Latest Tesla" -> "Tesla"
+                while words and (words[0] in STOP_CAPS or words[0].lower() in GENERIC):
+                    words.pop(0)
+                w = " ".join(words)
+                if w and w not in STOP_CAPS and w.lower() not in GENERIC:
+                    ents.append(normalize_entity(w))
         ql = q.lower()
         ents += [v for k, v in self.known.items() if len(k) > 3 and re.search(rf"\b{re.escape(k)}\b", ql)]
         return list(dict.fromkeys(e for e in ents if e and e not in STOP_CAPS))
